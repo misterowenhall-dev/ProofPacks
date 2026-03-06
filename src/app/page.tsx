@@ -9,7 +9,7 @@ function ActionCard({ href, title, description }: { href: string; title: string;
   return (
     <Link
       href={href}
-      className="panel block space-y-1 transition-colors hover:border-[rgba(229,201,151,0.55)] hover:no-underline"
+      className="panel block space-y-1 transition-colors hover:border-[rgba(229,201,151,0.55)] hover:bg-[rgba(28,40,46,0.88)] hover:no-underline"
     >
       <p className="text-lg font-semibold text-[var(--text-heading)]">{title}</p>
       <p className="muted text-sm">{description}</p>
@@ -109,7 +109,7 @@ export default function HomePage() {
         <div className="panel space-y-2 lg:min-w-56">
           <h3>Danger Zone</h3>
           <p className="muted text-sm">This clears your current saved app state and restores defaults.</p>
-          <button type="button" className="w-full px-3 py-2" onClick={handleResetAllData}>
+          <button type="button" className="btn btn-danger w-full" onClick={handleResetAllData}>
             Reset All Data
           </button>
         </div>

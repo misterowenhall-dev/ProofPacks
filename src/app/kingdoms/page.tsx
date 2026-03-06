@@ -35,8 +35,8 @@ type SectionProps = {
 
 function SectionCard({ title, description, children }: SectionProps) {
   return (
-    <div className="panel space-y-4">
-      <div className="space-y-1">
+    <div className="section-card space-y-4">
+      <div className="space-y-1 border-b border-[color:var(--line)] pb-2">
         <h3 className="text-xl font-semibold">{title}</h3>
         {description ? <p className="muted text-sm">{description}</p> : null}
       </div>
@@ -53,10 +53,10 @@ type FieldProps = {
 
 function Field({ label, error, children }: FieldProps) {
   return (
-    <label className="block space-y-1">
+    <label className="block space-y-1.5">
       <span className="text-sm font-semibold">{label}</span>
       {children}
-      {error ? <p className="status-error text-sm">{error}</p> : null}
+      <p className="field-error status-error">{error ?? ""}</p>
     </label>
   );
 }
@@ -232,7 +232,6 @@ export default function KingdomsPage() {
         <form className="grid gap-3 md:grid-cols-2" onSubmit={handleCreate}>
           <Field label="Name" error={errors.name}>
             <input
-              className="border px-2 py-1"
               value={form.name}
               onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
             />
@@ -240,7 +239,6 @@ export default function KingdomsPage() {
 
           <Field label="Capital" error={errors.capital}>
             <input
-              className="border px-2 py-1"
               value={form.capital}
               onChange={(event) => setForm((prev) => ({ ...prev, capital: event.target.value }))}
             />
@@ -248,7 +246,6 @@ export default function KingdomsPage() {
 
           <Field label="Government Type" error={errors.governmentType}>
             <input
-              className="border px-2 py-1"
               value={form.governmentType}
               onChange={(event) =>
                 setForm((prev) => ({ ...prev, governmentType: event.target.value }))
@@ -258,7 +255,6 @@ export default function KingdomsPage() {
 
           <Field label="Population" error={errors.population}>
             <input
-              className="border px-2 py-1"
               type="number"
               min={0}
               value={form.population}
@@ -268,7 +264,6 @@ export default function KingdomsPage() {
 
           <Field label="Traits (comma-separated)">
             <input
-              className="border px-2 py-1"
               value={form.traits}
               onChange={(event) => setForm((prev) => ({ ...prev, traits: event.target.value }))}
             />
@@ -276,18 +271,18 @@ export default function KingdomsPage() {
 
           <div className="md:col-span-2">
             <Field label="Description">
-            <textarea
-              className="border px-2 py-1 align-top"
-              value={form.description}
-              onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
-            />
+              <textarea
+                className="align-top"
+                value={form.description}
+                onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+              />
             </Field>
           </div>
 
           <div className="md:col-span-2">
-            <button type="submit" className="w-full border px-4 py-2 sm:w-auto">
-            Create Kingdom
-          </button>
+            <button type="submit" className="btn w-full sm:w-auto">
+              Create Kingdom
+            </button>
           </div>
         </form>
       </SectionCard>
@@ -295,122 +290,118 @@ export default function KingdomsPage() {
       <SectionCard title="Search & Filter" description="Find kingdoms by key details quickly.">
         <Field label="Search Kingdoms">
           <input
-            className="border px-2 py-1"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Filter by name, capital, government, traits"
           />
         </Field>
-        <p className="text-sm muted">
-        Showing {filteredKingdoms.length} of {state.kingdoms.length} kingdoms
-      </p>
+        <p className="text-sm muted">Showing {filteredKingdoms.length} of {state.kingdoms.length} kingdoms</p>
       </SectionCard>
 
       <SectionCard title="Kingdom Results" description="Browse, edit, or open kingdom details.">
         {state.kingdoms.length === 0 ? (
-          <p className="empty-state">No kingdoms yet. Create your first kingdom using the form above.</p>
-      ) : filteredKingdoms.length === 0 ? (
-        <p className="empty-state">No kingdoms match your filter.</p>
-      ) : (
+          <p className="empty-state">
+            No kingdoms yet. Create your first kingdom in the section above to get started.
+          </p>
+        ) : filteredKingdoms.length === 0 ? (
+          <p className="empty-state">No kingdoms match your filter. Try a broader search term.</p>
+        ) : (
           <ul className="grid gap-3 xl:grid-cols-2">
-          {filteredKingdoms.map((kingdom) => {
-            const isEditing = editingId === kingdom.id;
+            {filteredKingdoms.map((kingdom) => {
+              const isEditing = editingId === kingdom.id;
 
-            return (
+              return (
                 <li key={kingdom.id} className="panel space-y-3">
-                {isEditing ? (
+                  {isEditing ? (
                     <div className="space-y-3">
-                    <h4 className="font-semibold">Editing: {kingdom.name}</h4>
+                      <h4 className="text-lg font-semibold">Editing: {kingdom.name}</h4>
 
                       <Field label="Name" error={editErrors.name}>
-                      <input
-                        className="border px-2 py-1"
-                        value={editForm.name}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, name: event.target.value }))
-                        }
-                      />
+                        <input
+                          value={editForm.name}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, name: event.target.value }))
+                          }
+                        />
                       </Field>
 
                       <Field label="Capital" error={editErrors.capital}>
-                      <input
-                        className="border px-2 py-1"
-                        value={editForm.capital}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, capital: event.target.value }))
-                        }
-                      />
+                        <input
+                          value={editForm.capital}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, capital: event.target.value }))
+                          }
+                        />
                       </Field>
 
                       <Field label="Government Type" error={editErrors.governmentType}>
-                      <input
-                        className="border px-2 py-1"
-                        value={editForm.governmentType}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, governmentType: event.target.value }))
-                        }
-                      />
+                        <input
+                          value={editForm.governmentType}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, governmentType: event.target.value }))
+                          }
+                        />
                       </Field>
 
                       <Field label="Population" error={editErrors.population}>
-                      <input
-                        className="border px-2 py-1"
-                        type="number"
-                        min={0}
-                        value={editForm.population}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, population: event.target.value }))
-                        }
-                      />
+                        <input
+                          type="number"
+                          min={0}
+                          value={editForm.population}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, population: event.target.value }))
+                          }
+                        />
                       </Field>
 
                       <Field label="Traits (comma-separated)">
-                      <input
-                        className="border px-2 py-1"
-                        value={editForm.traits}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, traits: event.target.value }))
-                        }
-                      />
+                        <input
+                          value={editForm.traits}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, traits: event.target.value }))
+                          }
+                        />
                       </Field>
 
                       <Field label="Description">
-                      <textarea
-                        className="border px-2 py-1 align-top"
-                        value={editForm.description}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, description: event.target.value }))
-                        }
-                      />
+                        <textarea
+                          className="align-top"
+                          value={editForm.description}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, description: event.target.value }))
+                          }
+                        />
                       </Field>
 
                       <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                          className="w-full border px-4 py-2 sm:w-auto"
-                        onClick={() => saveEdit(kingdom.id)}
-                      >
-                        Save
-                      </button>
-                        <button type="button" className="w-full border px-4 py-2 sm:w-auto" onClick={cancelEdit}>
-                        Cancel
-                      </button>
+                        <button type="button" className="btn w-full sm:w-auto" onClick={() => saveEdit(kingdom.id)}>
+                          Save
+                        </button>
+                        <button type="button" className="btn btn-secondary w-full sm:w-auto" onClick={cancelEdit}>
+                          Cancel
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <>
-                    <p>
-                      <strong>Name:</strong> {kingdom.name}
-                    </p>
-                    <p>
-                      <strong>Capital:</strong> {kingdom.capital}
-                    </p>
-                    <p>
-                      <strong>Government:</strong> {kingdom.governmentType}
-                    </p>
-                    <p>
-                      <strong>Population:</strong> {kingdom.population}
-                    </p>
+                  ) : (
+                    <>
+                      <div className="space-y-1">
+                        <h4 className="text-lg font-semibold">{kingdom.name}</h4>
+                        <p className="muted text-sm">{kingdom.description || "No description provided."}</p>
+                      </div>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <p>
+                          <strong>Capital:</strong> {kingdom.capital}
+                        </p>
+                        <p>
+                          <strong>Government:</strong> {kingdom.governmentType}
+                        </p>
+                        <p>
+                          <strong>Population:</strong> {kingdom.population}
+                        </p>
+                        <p className="muted text-sm">
+                          <strong>ID:</strong> {kingdom.id}
+                        </p>
+                      </div>
                       <div className="space-y-1">
                         <strong>Traits:</strong>
                         {kingdom.traits.length === 0 ? (
@@ -428,41 +419,35 @@ export default function KingdomsPage() {
                           </div>
                         )}
                       </div>
-                    <p>
-                      <strong>Description:</strong> {kingdom.description || "None"}
-                    </p>
-                    <p>
-                      <strong>ID:</strong> {kingdom.id}
-                    </p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                      <Link
-                        href={`/kingdoms/${kingdom.id}`}
-                        className="inline-block w-full border px-3 py-2 text-center sm:w-auto"
-                      >
-                        View
-                      </Link>
-                      <button
-                        type="button"
-                        className="w-full border px-3 py-2 sm:w-auto"
-                        onClick={() => beginEdit(kingdom)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="w-full border px-3 py-2 sm:w-auto"
-                        onClick={() => handleDelete(kingdom.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                        <Link
+                          href={`/kingdoms/${kingdom.id}`}
+                          className="btn btn-secondary inline-block w-full text-center no-underline sm:w-auto"
+                        >
+                          View
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn btn-secondary w-full sm:w-auto"
+                          onClick={() => beginEdit(kingdom)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger w-full sm:w-auto"
+                          onClick={() => handleDelete(kingdom.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </SectionCard>
     </PageShell>
   );

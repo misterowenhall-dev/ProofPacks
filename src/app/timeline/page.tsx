@@ -37,8 +37,8 @@ type SectionProps = {
 
 function SectionCard({ title, description, children }: SectionProps) {
   return (
-    <div className="panel space-y-4">
-      <div className="space-y-1">
+    <div className="section-card space-y-4">
+      <div className="space-y-1 border-b border-[color:var(--line)] pb-2">
         <h3 className="text-xl font-semibold">{title}</h3>
         {description ? <p className="muted text-sm">{description}</p> : null}
       </div>
@@ -55,10 +55,10 @@ type FieldProps = {
 
 function Field({ label, error, children }: FieldProps) {
   return (
-    <label className="block space-y-1">
+    <label className="block space-y-1.5">
       <span className="text-sm font-semibold">{label}</span>
       {children}
-      {error ? <p className="status-error text-sm">{error}</p> : null}
+      <p className="field-error status-error">{error ?? ""}</p>
     </label>
   );
 }
@@ -290,7 +290,6 @@ export default function TimelinePage() {
         <form className="grid gap-3 md:grid-cols-2" onSubmit={handleCreate}>
           <Field label="Title" error={errors.title}>
             <input
-              className="border px-2 py-1"
               value={form.title}
               onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
             />
@@ -298,7 +297,6 @@ export default function TimelinePage() {
 
           <Field label="Era" error={errors.eraId}>
             <select
-              className="border px-2 py-1"
               value={form.eraId}
               onChange={(event) => setForm((prev) => ({ ...prev, eraId: event.target.value }))}
               disabled={eras.length === 0}
@@ -315,7 +313,7 @@ export default function TimelinePage() {
           <div className="md:col-span-2">
             <Field label="Description">
               <textarea
-                className="border px-2 py-1 align-top"
+                className="align-top"
                 value={form.description}
                 onChange={(event) =>
                   setForm((prev) => ({ ...prev, description: event.target.value }))
@@ -326,7 +324,6 @@ export default function TimelinePage() {
 
           <Field label="Year" error={errors.year}>
             <input
-              className="border px-2 py-1"
               type="number"
               value={form.year}
               onChange={(event) => setForm((prev) => ({ ...prev, year: event.target.value }))}
@@ -335,7 +332,6 @@ export default function TimelinePage() {
 
           <Field label="Month (index)" error={errors.month}>
             <input
-              className="border px-2 py-1"
               type="number"
               value={form.month}
               onChange={(event) => setForm((prev) => ({ ...prev, month: event.target.value }))}
@@ -344,7 +340,6 @@ export default function TimelinePage() {
 
           <Field label="Day" error={errors.day}>
             <input
-              className="border px-2 py-1"
               type="number"
               min={1}
               value={form.day}
@@ -385,7 +380,7 @@ export default function TimelinePage() {
           <div className="md:col-span-2">
             <button
               type="submit"
-              className="w-full border px-4 py-2 sm:w-auto"
+              className="btn w-full sm:w-auto"
               disabled={eras.length === 0}
             >
               Create Event
@@ -398,7 +393,6 @@ export default function TimelinePage() {
         <div className="grid gap-3 lg:grid-cols-3">
           <Field label="Search">
             <input
-              className="border px-2 py-1"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Filter by title or description"
@@ -407,7 +401,6 @@ export default function TimelinePage() {
 
           <Field label="Filter by Era">
             <select
-              className="border px-2 py-1"
               value={selectedEraFilter}
               onChange={(event) => setSelectedEraFilter(event.target.value)}
             >
@@ -422,7 +415,6 @@ export default function TimelinePage() {
 
           <Field label="Filter by Linked Kingdom">
             <select
-              className="border px-2 py-1"
               value={selectedKingdomFilter}
               onChange={(event) => setSelectedKingdomFilter(event.target.value)}
             >
@@ -441,9 +433,11 @@ export default function TimelinePage() {
 
       <SectionCard title="Timeline Results" description="Events stay sorted by your fantasy date rules.">
         {sortedEvents.length === 0 ? (
-          <p className="empty-state">No events yet. Create your first event using the form above.</p>
+          <p className="empty-state">
+            No events yet. Create your first event in the section above to begin your timeline.
+          </p>
         ) : filteredEvents.length === 0 ? (
-          <p className="empty-state">No events match your filters.</p>
+          <p className="empty-state">No events match your filters. Try widening your search criteria.</p>
         ) : (
           <ul className="space-y-3">
             {filteredEvents.map((eventItem) => {
@@ -453,11 +447,10 @@ export default function TimelinePage() {
                 <li key={eventItem.id} className="panel space-y-3">
                   {isEditing ? (
                     <div className="panel-strong space-y-3 p-3">
-                      <h4 className="font-semibold">Editing: {eventItem.title}</h4>
+                      <h4 className="text-lg font-semibold">Editing: {eventItem.title}</h4>
 
                       <Field label="Title" error={editErrors.title}>
                         <input
-                          className="border px-2 py-1"
                           value={editForm.title}
                           onChange={(event) =>
                             setEditForm((prev) => ({ ...prev, title: event.target.value }))
@@ -467,7 +460,7 @@ export default function TimelinePage() {
 
                       <Field label="Description">
                         <textarea
-                          className="border px-2 py-1 align-top"
+                          className="align-top"
                           value={editForm.description}
                           onChange={(event) =>
                             setEditForm((prev) => ({ ...prev, description: event.target.value }))
@@ -478,7 +471,6 @@ export default function TimelinePage() {
                       <div className="grid gap-3 md:grid-cols-2">
                         <Field label="Era" error={editErrors.eraId}>
                           <select
-                            className="border px-2 py-1"
                             value={editForm.eraId}
                             onChange={(event) =>
                               setEditForm((prev) => ({ ...prev, eraId: event.target.value }))
@@ -496,7 +488,6 @@ export default function TimelinePage() {
 
                         <Field label="Year" error={editErrors.year}>
                           <input
-                            className="border px-2 py-1"
                             type="number"
                             value={editForm.year}
                             onChange={(event) =>
@@ -507,7 +498,6 @@ export default function TimelinePage() {
 
                         <Field label="Month (index)" error={editErrors.month}>
                           <input
-                            className="border px-2 py-1"
                             type="number"
                             value={editForm.month}
                             onChange={(event) =>
@@ -518,7 +508,6 @@ export default function TimelinePage() {
 
                         <Field label="Day" error={editErrors.day}>
                           <input
-                            className="border px-2 py-1"
                             type="number"
                             min={1}
                             value={editForm.day}
@@ -562,7 +551,7 @@ export default function TimelinePage() {
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="w-full border px-4 py-2 sm:w-auto"
+                          className="btn w-full sm:w-auto"
                           onClick={() => saveEdit(eventItem.id)}
                           disabled={eras.length === 0}
                         >
@@ -570,7 +559,7 @@ export default function TimelinePage() {
                         </button>
                         <button
                           type="button"
-                          className="w-full border px-4 py-2 sm:w-auto"
+                          className="btn btn-secondary w-full sm:w-auto"
                           onClick={cancelEdit}
                         >
                           Cancel
@@ -619,14 +608,14 @@ export default function TimelinePage() {
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="w-full border px-3 py-2 sm:w-auto"
+                          className="btn btn-secondary w-full sm:w-auto"
                           onClick={() => beginEdit(eventItem)}
                         >
                           Edit
                         </button>
                         <button
                           type="button"
-                          className="w-full border px-3 py-2 sm:w-auto"
+                          className="btn btn-danger w-full sm:w-auto"
                           onClick={() => handleDelete(eventItem.id)}
                         >
                           Delete

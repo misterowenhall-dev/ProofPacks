@@ -61,6 +61,7 @@ a {
   color: var(--accent-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
 }
 
 a:hover {
@@ -124,6 +125,15 @@ button:disabled {
   cursor: not-allowed;
 }
 
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(212, 173, 107, 0.55);
+  outline-offset: 2px;
+}
+
 p {
   margin: 0;
 }
@@ -158,6 +168,53 @@ main section {
   background: var(--panel-strong);
 }
 
+.section-card {
+  border: 1px solid rgba(215, 191, 143, 0.35);
+  border-radius: 0.95rem;
+  background: var(--panel);
+  padding: 1rem;
+}
+
+@media (max-width: 640px) {
+  .section-card {
+    padding: 0.85rem;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.9rem;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.btn-secondary {
+  border: 1px solid var(--line);
+  background: rgba(17, 26, 31, 0.84);
+  color: var(--text-main);
+}
+
+.btn-secondary:hover {
+  border-color: rgba(229, 201, 151, 0.55);
+  background: rgba(24, 36, 42, 0.9);
+  color: var(--text-heading);
+}
+
+.btn-danger {
+  border: 1px solid rgba(240, 164, 164, 0.4);
+  background: linear-gradient(180deg, rgba(88, 42, 42, 0.9), rgba(63, 30, 30, 0.95));
+  color: #f6d3d3;
+}
+
+.btn-danger:hover {
+  border-color: rgba(245, 183, 183, 0.7);
+  background: linear-gradient(180deg, rgba(101, 48, 48, 0.95), rgba(74, 35, 35, 0.98));
+}
+
 .muted {
   color: var(--text-muted);
 }
@@ -168,6 +225,12 @@ main section {
   background: rgba(12, 18, 22, 0.55);
   color: var(--text-muted);
   padding: 0.8rem 0.95rem;
+}
+
+.field-error {
+  min-height: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.1rem;
 }
 
 .status-ok {
