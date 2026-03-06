@@ -1,9 +1,28 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { makeId } from "@/lib/id";
 import { PageShell } from "@/components/page-shell";
 import { useAppState } from "@/state/AppStateProvider";
 import type { Era, WorldSettings } from "@/lib/types";
+
+type SectionHeaderProps = {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+};
+
+function SectionHeader({ title, description, action }: SectionHeaderProps) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="space-y-1">
+        <h3 className="text-xl font-semibold">{title}</h3>
+        {description ? <p className="muted text-sm">{description}</p> : null}
+      </div>
+      {action ? <div className="flex items-center gap-2">{action}</div> : null}
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const { state, actions } = useAppState();
@@ -161,45 +180,55 @@ export default function SettingsPage() {
       title="World Settings"
       intro="Define your world name, calendar structure, and timeline eras."
     >
-
-      <div className="panel space-y-3">
-        <h3 className="text-lg font-semibold">World</h3>
-        <label className="block">
-          <span className="mr-2">World Name</span>
-          <input
-            className="border px-2 py-1"
-            value={worldSettings.worldName}
-            onChange={(event) =>
-              updateWorldSettings((current) => ({
-                ...current,
-                worldName: event.target.value,
-              }))
-            }
-          />
-        </label>
+      <div className="panel space-y-4">
+        <SectionHeader
+          title="World"
+          description="Set the name shown across your worldbuilding workspace."
+        />
+        <div className="max-w-xl">
+          <label className="block space-y-1">
+            <span className="text-sm font-semibold">World Name</span>
+            <input
+              className="border px-2 py-1"
+              value={worldSettings.worldName}
+              onChange={(event) =>
+                updateWorldSettings((current) => ({
+                  ...current,
+                  worldName: event.target.value,
+                }))
+              }
+            />
+          </label>
+        </div>
       </div>
 
-      <div className="panel space-y-3">
-        <h3 className="text-lg font-semibold">Calendar</h3>
-        <button type="button" className="mb-2 border px-2 py-1" onClick={addMonth}>
-          Add Month
-        </button>
+      <div className="panel space-y-4">
+        <SectionHeader
+          title="Calendar Months"
+          description="Months define the structure of your in-world year."
+          action={
+            <button type="button" className="border px-3 py-1" onClick={addMonth}>
+              Add Month
+            </button>
+          }
+        />
         {worldSettings.calendar.months.length === 0 ? (
           <p className="empty-state">No months configured yet.</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="grid gap-3 md:grid-cols-2">
             {worldSettings.calendar.months.map((month, index) => (
-              <li key={`month-${index}`} className="border p-2">
-                <label className="mr-2">
-                  <span className="mr-1">Name</span>
+              <li key={`month-${index}`} className="panel space-y-3">
+                <p className="muted text-xs uppercase tracking-wide">Month {index + 1}</p>
+                <label className="block space-y-1">
+                  <span className="text-sm font-semibold">Name</span>
                   <input
                     className="border px-2 py-1"
                     value={month.name}
                     onChange={(event) => updateMonthName(index, event.target.value)}
                   />
                 </label>
-                <label>
-                  <span className="mr-1">Days</span>
+                <label className="block space-y-1">
+                  <span className="text-sm font-semibold">Days</span>
                   <input
                     className="border px-2 py-1"
                     type="number"
@@ -210,7 +239,7 @@ export default function SettingsPage() {
                 </label>
                 <button
                   type="button"
-                  className="ml-2 border px-2 py-1"
+                  className="border px-3 py-1"
                   onClick={() => removeMonth(index)}
                   disabled={worldSettings.calendar.months.length <= 1}
                 >
@@ -222,19 +251,24 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div className="panel space-y-3">
-        <h3 className="text-lg font-semibold">Weekdays</h3>
-        <button type="button" className="mb-2 border px-2 py-1" onClick={addWeekday}>
-          Add Weekday
-        </button>
+      <div className="panel space-y-4">
+        <SectionHeader
+          title="Weekdays"
+          description="Edit the sequence of weekdays used by your calendar."
+          action={
+            <button type="button" className="border px-3 py-1" onClick={addWeekday}>
+              Add Weekday
+            </button>
+          }
+        />
         {worldSettings.calendar.weekdays.length === 0 ? (
           <p className="empty-state">No weekdays configured yet.</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {worldSettings.calendar.weekdays.map((weekday, index) => (
-              <li key={`weekday-${index}`}>
-                <label>
-                  <span className="mr-2">Weekday {index + 1}</span>
+              <li key={`weekday-${index}`} className="panel space-y-3">
+                <label className="block space-y-1">
+                  <span className="text-sm font-semibold">Weekday {index + 1}</span>
                   <input
                     className="border px-2 py-1"
                     value={weekday.name}
@@ -243,7 +277,7 @@ export default function SettingsPage() {
                 </label>
                 <button
                   type="button"
-                  className="ml-2 border px-2 py-1"
+                  className="border px-3 py-1"
                   onClick={() => removeWeekday(index)}
                   disabled={worldSettings.calendar.weekdays.length <= 1}
                 >
@@ -255,20 +289,26 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div className="panel space-y-3">
-        <h3 className="text-lg font-semibold">Eras</h3>
-        <button type="button" className="mb-2 border px-2 py-1" onClick={addEra}>
-          Add Era
-        </button>
+      <div className="panel space-y-4">
+        <SectionHeader
+          title="Eras"
+          description="Use eras to segment your timeline into broad historical periods."
+          action={
+            <button type="button" className="border px-3 py-1" onClick={addEra}>
+              Add Era
+            </button>
+          }
+        />
         {worldSettings.eras.length === 0 ? (
           <p className="empty-state">No eras configured yet. Add one to organize your timeline.</p>
         ) : (
           <ul className="space-y-2">
             {worldSettings.eras.map((era, index) => (
-              <li key={era.id} className="border p-2 space-y-2">
-                <div>
-                  <label>
-                    <span className="mr-2">Name</span>
+              <li key={era.id} className="panel space-y-3">
+                <p className="muted text-xs uppercase tracking-wide">Era {index + 1}</p>
+                <div className="space-y-1">
+                  <label className="block space-y-1">
+                    <span className="text-sm font-semibold">Name</span>
                     <input
                       className="border px-2 py-1"
                       value={era.name}
@@ -278,9 +318,9 @@ export default function SettingsPage() {
                     />
                   </label>
                 </div>
-                <div>
-                  <label className="mr-2">
-                    <span className="mr-1">Start Year</span>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block space-y-1">
+                    <span className="text-sm font-semibold">Start Year</span>
                     <input
                       className="border px-2 py-1"
                       type="number"
@@ -288,8 +328,8 @@ export default function SettingsPage() {
                       onChange={(event) => updateEraStartYear(index, event.target.value)}
                     />
                   </label>
-                  <label>
-                    <span className="mr-1">End Year</span>
+                  <label className="block space-y-1">
+                    <span className="text-sm font-semibold">End Year</span>
                     <input
                       className="border px-2 py-1"
                       type="number"
@@ -298,23 +338,27 @@ export default function SettingsPage() {
                     />
                   </label>
                 </div>
-                <label>
-                  <span className="mr-2">Reset Year To Zero</span>
-                  <input
-                    type="checkbox"
-                    checked={era.resetYearToZero}
-                    onChange={(event) =>
-                      updateEra(index, (currentEra) => ({
-                        ...currentEra,
-                        resetYearToZero: event.target.checked,
-                      }))
-                    }
-                  />
-                </label>
-                <p className="text-sm">ID: {era.id}</p>
-                <button type="button" className="border px-2 py-1" onClick={() => removeEra(index)}>
-                  Remove
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={era.resetYearToZero}
+                      onChange={(event) =>
+                        updateEra(index, (currentEra) => ({
+                          ...currentEra,
+                          resetYearToZero: event.target.checked,
+                        }))
+                      }
+                    />
+                    <span className="text-sm font-semibold">Reset Year To Zero</span>
+                  </label>
+                  <p className="muted text-sm">ID: {era.id}</p>
+                </div>
+                <div>
+                  <button type="button" className="border px-3 py-1" onClick={() => removeEra(index)}>
+                    Remove Era
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
