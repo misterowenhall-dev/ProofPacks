@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { sortTimelineEventsByDate } from "@/lib/date";
 import { makeId } from "@/lib/id";
+import type { TimelineEvent } from "@/lib/types";
 import { useAppState } from "@/state/AppStateProvider";
 
 type TimelineFormValues = {
@@ -27,10 +28,102 @@ const INITIAL_FORM: TimelineFormValues = {
   kingdomsInvolved: "",
 };
 
+function toFormValues(event: TimelineEvent): TimelineFormValues {
+  return {
+    title: event.title,
+    description: event.description,
+    eraId: event.eraId,
+    year: String(event.year),
+    month: String(event.month),
+    day: String(event.day),
+    kingdomsInvolved: event.kingdomsInvolved.join(", "),
+  };
+}
+
+function validateTimelineForm(
+  form: TimelineFormValues,
+  eraIds: string[],
+  monthLengths: number[],
+): {
+  errors: TimelineFormErrors;
+  parsed: {
+    title: string;
+    description: string;
+    eraId: string;
+    year: number;
+    month: number;
+    day: number;
+    kingdomsInvolved: string[];
+  } | null;
+} {
+  const errors: TimelineFormErrors = {};
+  const title = form.title.trim();
+  const eraId = form.eraId;
+  const year = Number.parseInt(form.year, 10);
+  const month = Number.parseInt(form.month, 10);
+  const day = Number.parseInt(form.day, 10);
+
+  if (title.length === 0) {
+    errors.title = "Title is required.";
+  }
+
+  if (eraIds.length > 0) {
+    if (!eraIds.includes(eraId)) {
+      errors.eraId = "A valid era is required.";
+    }
+  } else {
+    errors.eraId = "Create an era in Settings before adding events.";
+  }
+
+  if (!Number.isFinite(year)) {
+    errors.year = "Year must be a valid number.";
+  }
+
+  if (!Number.isFinite(month)) {
+    errors.month = "Month must be a valid number.";
+  } else if (month < 0 || month >= monthLengths.length) {
+    errors.month = `Month must be between 0 and ${Math.max(monthLengths.length - 1, 0)}.`;
+  }
+
+  if (!Number.isFinite(day)) {
+    errors.day = "Day must be a valid number.";
+  } else if (day < 1) {
+    errors.day = "Day must be at least 1.";
+  } else if (Number.isFinite(month) && month >= 0 && month < monthLengths.length) {
+    const maxDay = monthLengths[month];
+    if (day > maxDay) {
+      errors.day = `Day cannot exceed ${maxDay} for month ${month}.`;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { errors, parsed: null };
+  }
+
+  const kingdomsInvolved = form.kingdomsInvolved
+    .split(",")
+    .map((kingdomId) => kingdomId.trim())
+    .filter((kingdomId) => kingdomId.length > 0);
+
+  return {
+    errors: {},
+    parsed: {
+      title,
+      description: form.description.trim(),
+      eraId,
+      year,
+      month,
+      day,
+      kingdomsInvolved,
+    },
+  };
+}
+
 export default function TimelinePage() {
   const { state, actions } = useAppState();
 
   const eras = state.worldSettings.eras;
+  const eraIds = eras.map((era) => era.id);
   const monthLengths = state.worldSettings.calendar.months.map((month) => month.days);
   const sortedEvents = sortTimelineEventsByDate(state.events, eras, monthLengths);
 
@@ -40,69 +133,28 @@ export default function TimelinePage() {
   }));
   const [errors, setErrors] = useState<TimelineFormErrors>({});
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<TimelineFormValues>(INITIAL_FORM);
+  const [editErrors, setEditErrors] = useState<TimelineFormErrors>({});
+
+  const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const nextErrors: TimelineFormErrors = {};
-    const title = form.title.trim();
-    const eraId = form.eraId;
-    const year = Number.parseInt(form.year, 10);
-    const month = Number.parseInt(form.month, 10);
-    const day = Number.parseInt(form.day, 10);
-
-    if (title.length === 0) {
-      nextErrors.title = "Title is required.";
-    }
-
-    if (eras.length > 0) {
-      const eraExists = eras.some((era) => era.id === eraId);
-      if (!eraExists) {
-        nextErrors.eraId = "A valid era is required.";
-      }
-    } else {
-      nextErrors.eraId = "Create an era in Settings before adding events.";
-    }
-
-    if (!Number.isFinite(year)) {
-      nextErrors.year = "Year must be a valid number.";
-    }
-
-    if (!Number.isFinite(month)) {
-      nextErrors.month = "Month must be a valid number.";
-    } else if (month < 0 || month >= monthLengths.length) {
-      nextErrors.month = `Month must be between 0 and ${Math.max(monthLengths.length - 1, 0)}.`;
-    }
-
-    if (!Number.isFinite(day)) {
-      nextErrors.day = "Day must be a valid number.";
-    } else if (day < 1) {
-      nextErrors.day = "Day must be at least 1.";
-    } else if (Number.isFinite(month) && month >= 0 && month < monthLengths.length) {
-      const maxDay = monthLengths[month];
-      if (day > maxDay) {
-        nextErrors.day = `Day cannot exceed ${maxDay} for month ${month}.`;
-      }
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
+    const result = validateTimelineForm(form, eraIds, monthLengths);
+    if (!result.parsed) {
+      setErrors(result.errors);
       return;
     }
 
-    const kingdomsInvolved = form.kingdomsInvolved
-      .split(",")
-      .map((kingdomId) => kingdomId.trim())
-      .filter((kingdomId) => kingdomId.length > 0);
-
     actions.addEvent({
       id: makeId(),
-      title,
-      description: form.description.trim(),
-      eraId,
-      year,
-      month,
-      day,
-      kingdomsInvolved,
+      title: result.parsed.title,
+      description: result.parsed.description,
+      eraId: result.parsed.eraId,
+      year: result.parsed.year,
+      month: result.parsed.month,
+      day: result.parsed.day,
+      kingdomsInvolved: result.parsed.kingdomsInvolved,
       createdAt: Date.now(),
     });
 
@@ -113,13 +165,57 @@ export default function TimelinePage() {
     });
   };
 
+  const beginEdit = (eventItem: TimelineEvent) => {
+    setEditingId(eventItem.id);
+    setEditForm(toFormValues(eventItem));
+    setEditErrors({});
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditForm(INITIAL_FORM);
+    setEditErrors({});
+  };
+
+  const saveEdit = (id: string) => {
+    const result = validateTimelineForm(editForm, eraIds, monthLengths);
+    if (!result.parsed) {
+      setEditErrors(result.errors);
+      return;
+    }
+
+    actions.updateEvent(id, {
+      title: result.parsed.title,
+      description: result.parsed.description,
+      eraId: result.parsed.eraId,
+      year: result.parsed.year,
+      month: result.parsed.month,
+      day: result.parsed.day,
+      kingdomsInvolved: result.parsed.kingdomsInvolved,
+    });
+
+    cancelEdit();
+  };
+
+  const handleDelete = (id: string) => {
+    const confirmed = window.confirm("Delete this event?");
+    if (!confirmed) {
+      return;
+    }
+
+    actions.deleteEvent(id);
+    if (editingId === id) {
+      cancelEdit();
+    }
+  };
+
   return (
     <section className="space-y-4">
       <h2 className="text-2xl font-semibold">Timeline</h2>
 
       <div className="border p-3">
         <h3 className="text-lg font-semibold">Create Timeline Event</h3>
-        <form className="mt-2 space-y-2" onSubmit={handleSubmit}>
+        <form className="mt-2 space-y-2" onSubmit={handleCreate}>
           <label className="block">
             <span className="mr-2">Title</span>
             <input
@@ -214,35 +310,164 @@ export default function TimelinePage() {
         <p>No events yet.</p>
       ) : (
         <ul className="space-y-3">
-          {sortedEvents.map((event) => (
-            <li key={event.id} className="border p-3">
-              <p>
-                <strong>Title:</strong> {event.title}
-              </p>
-              <p>
-                <strong>Description:</strong> {event.description || "None"}
-              </p>
-              <p>
-                <strong>Era ID:</strong> {event.eraId}
-              </p>
-              <p>
-                <strong>Date:</strong> {event.year} / {event.month} / {event.day}
-              </p>
-              <p>
-                <strong>Kingdoms Involved:</strong> {event.kingdomsInvolved.join(", ") || "None"}
-              </p>
-              <p>
-                <strong>ID:</strong> {event.id}
-              </p>
-              <button
-                type="button"
-                className="mt-2 border px-3 py-1"
-                onClick={() => actions.deleteEvent(event.id)}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
+          {sortedEvents.map((eventItem) => {
+            const isEditing = editingId === eventItem.id;
+
+            return (
+              <li key={eventItem.id} className="border p-3">
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <h4 className="font-semibold">Editing: {eventItem.title}</h4>
+
+                    <label className="block">
+                      <span className="mr-2">Title</span>
+                      <input
+                        className="border px-2 py-1"
+                        value={editForm.title}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, title: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.title ? <p className="text-red-700">{editErrors.title}</p> : null}
+
+                    <label className="block">
+                      <span className="mr-2">Description</span>
+                      <textarea
+                        className="border px-2 py-1 align-top"
+                        value={editForm.description}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, description: event.target.value }))
+                        }
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="mr-2">Era</span>
+                      <select
+                        className="border px-2 py-1"
+                        value={editForm.eraId}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, eraId: event.target.value }))
+                        }
+                        disabled={eras.length === 0}
+                      >
+                        {eras.length === 0 ? <option value="">No eras available</option> : null}
+                        {eras.map((era) => (
+                          <option key={era.id} value={era.id}>
+                            {era.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {editErrors.eraId ? <p className="text-red-700">{editErrors.eraId}</p> : null}
+
+                    <label className="block">
+                      <span className="mr-2">Year</span>
+                      <input
+                        className="border px-2 py-1"
+                        type="number"
+                        value={editForm.year}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, year: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.year ? <p className="text-red-700">{editErrors.year}</p> : null}
+
+                    <label className="block">
+                      <span className="mr-2">Month (index)</span>
+                      <input
+                        className="border px-2 py-1"
+                        type="number"
+                        value={editForm.month}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, month: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.month ? <p className="text-red-700">{editErrors.month}</p> : null}
+
+                    <label className="block">
+                      <span className="mr-2">Day</span>
+                      <input
+                        className="border px-2 py-1"
+                        type="number"
+                        min={1}
+                        value={editForm.day}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, day: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.day ? <p className="text-red-700">{editErrors.day}</p> : null}
+
+                    <label className="block">
+                      <span className="mr-2">Kingdom IDs Involved (comma-separated)</span>
+                      <input
+                        className="border px-2 py-1"
+                        value={editForm.kingdomsInvolved}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, kingdomsInvolved: event.target.value }))
+                        }
+                      />
+                    </label>
+
+                    <div className="space-x-2">
+                      <button
+                        type="button"
+                        className="border px-3 py-1"
+                        onClick={() => saveEdit(eventItem.id)}
+                        disabled={eras.length === 0}
+                      >
+                        Save
+                      </button>
+                      <button type="button" className="border px-3 py-1" onClick={cancelEdit}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p>
+                      <strong>Title:</strong> {eventItem.title}
+                    </p>
+                    <p>
+                      <strong>Description:</strong> {eventItem.description || "None"}
+                    </p>
+                    <p>
+                      <strong>Era ID:</strong> {eventItem.eraId}
+                    </p>
+                    <p>
+                      <strong>Date:</strong> {eventItem.year} / {eventItem.month} / {eventItem.day}
+                    </p>
+                    <p>
+                      <strong>Kingdoms Involved:</strong> {eventItem.kingdomsInvolved.join(", ") || "None"}
+                    </p>
+                    <p>
+                      <strong>ID:</strong> {eventItem.id}
+                    </p>
+                    <div className="mt-2 space-x-2">
+                      <button
+                        type="button"
+                        className="border px-3 py-1"
+                        onClick={() => beginEdit(eventItem)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="border px-3 py-1"
+                        onClick={() => handleDelete(eventItem.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
