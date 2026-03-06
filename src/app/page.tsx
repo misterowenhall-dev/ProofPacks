@@ -5,6 +5,28 @@ import { ImportExportControls } from "@/components/import-export-controls";
 import { PageShell } from "@/components/page-shell";
 import { useAppState } from "@/state/AppStateProvider";
 
+function ActionCard({ href, title, description }: { href: string; title: string; description: string }) {
+  return (
+    <Link
+      href={href}
+      className="panel block space-y-1 transition-colors hover:border-[rgba(229,201,151,0.55)] hover:no-underline"
+    >
+      <p className="text-lg font-semibold text-[var(--text-heading)]">{title}</p>
+      <p className="muted text-sm">{description}</p>
+    </Link>
+  );
+}
+
+function StatCard({ label, value, helper }: { label: string; value: string | number; helper?: string }) {
+  return (
+    <div className="panel space-y-1">
+      <p className="muted text-sm uppercase tracking-wide">{label}</p>
+      <p className="text-2xl font-semibold">{value}</p>
+      {helper ? <p className="muted text-sm">{helper}</p> : null}
+    </div>
+  );
+}
+
 export default function HomePage() {
   const { state, actions } = useAppState();
 
@@ -17,57 +39,81 @@ export default function HomePage() {
     actions.resetState();
   };
 
+  const kingdomCount = state.kingdoms.length;
+  const eventCount = state.events.length;
+  const eraCount = state.worldSettings.eras.length;
+  const monthCount = state.worldSettings.calendar.months.length;
+
   return (
     <PageShell
       title="Dashboard"
       intro="Track your world at a glance, then jump into settings, kingdoms, or timeline editing."
-      actions={
-        <>
-          <Link href="/settings" className="inline-block border px-3 py-1">
-            Settings
-          </Link>
-          <Link href="/kingdoms" className="inline-block border px-3 py-1">
-            Kingdoms
-          </Link>
-          <Link href="/timeline" className="inline-block border px-3 py-1">
-            Timeline
-          </Link>
-        </>
-      }
     >
+      <section className="panel-strong space-y-4 p-5 md:p-6">
+        <div className="space-y-2">
+          <p className="muted text-sm uppercase tracking-wide">Current World</p>
+          <h3 className="text-3xl font-semibold">{state.worldSettings.worldName}</h3>
+          <p className="muted max-w-2xl text-sm">
+            Use this dashboard to review your world structure, move into editing flows, and keep your data portable.
+          </p>
+        </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="panel">
-          <p className="muted text-sm">World</p>
-          <p className="text-lg font-semibold">{state.worldSettings.worldName}</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ActionCard
+            href="/settings"
+            title="World Settings"
+            description="Edit world name, calendar months, weekdays, and eras."
+          />
+          <ActionCard
+            href="/kingdoms"
+            title="Kingdoms"
+            description="Create, browse, and manage all kingdoms in your world."
+          />
+          <ActionCard
+            href="/timeline"
+            title="Timeline"
+            description="Create and organize events across eras and linked kingdoms."
+          />
         </div>
-        <div className="panel">
-          <p className="muted text-sm">Kingdoms</p>
-          <p className="text-lg font-semibold">{state.kingdoms.length}</p>
-        </div>
-        <div className="panel">
-          <p className="muted text-sm">Timeline Events</p>
-          <p className="text-lg font-semibold">{state.events.length}</p>
-        </div>
-        <div className="panel">
-          <p className="muted text-sm">Eras</p>
-          <p className="text-lg font-semibold">{state.worldSettings.eras.length}</p>
-        </div>
-        <div className="panel">
-          <p className="muted text-sm">Calendar Months</p>
-          <p className="text-lg font-semibold">{state.worldSettings.calendar.months.length}</p>
-        </div>
-      </div>
+      </section>
 
-      <button type="button" className="border px-3 py-1" onClick={handleResetAllData}>
-        Reset All Data
-      </button>
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-2">
+          <h3>World Summary</h3>
+          <p className="muted text-sm">Overview of your current saved state</p>
+        </div>
 
-      <div className="space-y-2">
-        <h3 className="text-lg font-semibold">Data Portability</h3>
-        <p className="muted">Export your world to JSON or import a saved world file.</p>
-        <ImportExportControls />
-      </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Kingdoms"
+            value={kingdomCount}
+            helper={kingdomCount === 0 ? "Create your first kingdom in the Kingdoms section." : undefined}
+          />
+          <StatCard
+            label="Timeline Events"
+            value={eventCount}
+            helper={eventCount === 0 ? "Create your first event in Timeline." : undefined}
+          />
+          <StatCard label="Eras" value={eraCount} />
+          <StatCard label="Calendar Months" value={monthCount} />
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-start">
+        <div className="panel space-y-2">
+          <h3>Data Portability</h3>
+          <p className="muted text-sm">Export your world to JSON or import a saved world file.</p>
+          <ImportExportControls />
+        </div>
+
+        <div className="panel space-y-2 lg:min-w-52">
+          <h3>Danger Zone</h3>
+          <p className="muted text-sm">This clears your current saved app state and restores defaults.</p>
+          <button type="button" className="w-full px-3 py-2" onClick={handleResetAllData}>
+            Reset All Data
+          </button>
+        </div>
+      </section>
     </PageShell>
   );
 }
