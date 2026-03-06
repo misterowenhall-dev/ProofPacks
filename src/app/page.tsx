@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportExportControls } from "@/components/import-export-controls";
 import { useAppState } from "@/state/AppStateProvider";
 
 export default function HomePage() {
@@ -18,6 +19,7 @@ export default function HomePage() {
       <p>
         <strong>Events:</strong> {state.events.length}
       </p>
+      <ImportExportControls />
     </section>
   );
 }
