@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { sortTimelineEventsByDate } from "@/lib/date";
 import { makeId } from "@/lib/id";
 import { PageShell } from "@/components/page-shell";
@@ -28,6 +28,40 @@ const INITIAL_FORM: TimelineFormValues = {
   day: "1",
   kingdomsInvolved: [],
 };
+
+type SectionProps = {
+  title: string;
+  description?: string;
+  children: ReactNode;
+};
+
+function SectionCard({ title, description, children }: SectionProps) {
+  return (
+    <div className="panel space-y-4">
+      <div className="space-y-1">
+        <h3 className="text-xl font-semibold">{title}</h3>
+        {description ? <p className="muted text-sm">{description}</p> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+type FieldProps = {
+  label: string;
+  error?: string;
+  children: ReactNode;
+};
+
+function Field({ label, error, children }: FieldProps) {
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm font-semibold">{label}</span>
+      {children}
+      {error ? <p className="status-error text-sm">{error}</p> : null}
+    </label>
+  );
+}
 
 function toFormValues(event: TimelineEvent): TimelineFormValues {
   return {
@@ -144,6 +178,7 @@ export default function TimelinePage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<TimelineFormValues>(INITIAL_FORM);
   const [editErrors, setEditErrors] = useState<TimelineFormErrors>({});
+
   const [search, setSearch] = useState("");
   const [selectedEraFilter, setSelectedEraFilter] = useState("all");
   const [selectedKingdomFilter, setSelectedKingdomFilter] = useState("all");
@@ -248,32 +283,20 @@ export default function TimelinePage() {
       title="Timeline"
       intro="Capture historical events, assign eras, and link kingdoms involved."
     >
-
-      <div className="panel space-y-2">
-        <h3 className="text-lg font-semibold">Create Timeline Event</h3>
-        <p className="muted">Record major events and link them to eras and kingdoms.</p>
-        <form className="mt-2 space-y-2" onSubmit={handleCreate}>
-          <label className="block">
-            <span className="mr-2">Title</span>
+      <SectionCard
+        title="Event Creation"
+        description="Record a historical event and connect it to eras and kingdoms."
+      >
+        <form className="grid gap-3 lg:grid-cols-2" onSubmit={handleCreate}>
+          <Field label="Title" error={errors.title}>
             <input
               className="border px-2 py-1"
               value={form.title}
               onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
             />
-          </label>
-          {errors.title ? <p className="text-red-700">{errors.title}</p> : null}
+          </Field>
 
-          <label className="block">
-            <span className="mr-2">Description</span>
-            <textarea
-              className="border px-2 py-1 align-top"
-              value={form.description}
-              onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
-            />
-          </label>
-
-          <label className="block">
-            <span className="mr-2">Era</span>
+          <Field label="Era" error={errors.eraId}>
             <select
               className="border px-2 py-1"
               value={form.eraId}
@@ -287,33 +310,39 @@ export default function TimelinePage() {
                 </option>
               ))}
             </select>
-          </label>
-          {errors.eraId ? <p className="text-red-700">{errors.eraId}</p> : null}
+          </Field>
 
-          <label className="block">
-            <span className="mr-2">Year</span>
+          <div className="lg:col-span-2">
+            <Field label="Description">
+              <textarea
+                className="border px-2 py-1 align-top"
+                value={form.description}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, description: event.target.value }))
+                }
+              />
+            </Field>
+          </div>
+
+          <Field label="Year" error={errors.year}>
             <input
               className="border px-2 py-1"
               type="number"
               value={form.year}
               onChange={(event) => setForm((prev) => ({ ...prev, year: event.target.value }))}
             />
-          </label>
-          {errors.year ? <p className="text-red-700">{errors.year}</p> : null}
+          </Field>
 
-          <label className="block">
-            <span className="mr-2">Month (index)</span>
+          <Field label="Month (index)" error={errors.month}>
             <input
               className="border px-2 py-1"
               type="number"
               value={form.month}
               onChange={(event) => setForm((prev) => ({ ...prev, month: event.target.value }))}
             />
-          </label>
-          {errors.month ? <p className="text-red-700">{errors.month}</p> : null}
+          </Field>
 
-          <label className="block">
-            <span className="mr-2">Day</span>
+          <Field label="Day" error={errors.day}>
             <input
               className="border px-2 py-1"
               type="number"
@@ -321,29 +350,31 @@ export default function TimelinePage() {
               value={form.day}
               onChange={(event) => setForm((prev) => ({ ...prev, day: event.target.value }))}
             />
-          </label>
-          {errors.day ? <p className="text-red-700">{errors.day}</p> : null}
+          </Field>
 
-          <div>
-            <p>Kingdoms Involved</p>
+          <div className="lg:col-span-2 space-y-2">
+            <p className="text-sm font-semibold">Kingdoms Involved</p>
             {kingdoms.length === 0 ? (
-              <p className="text-sm">No kingdoms available to link yet.</p>
+              <p className="empty-state">No kingdoms available to link yet.</p>
             ) : (
-              <ul className="space-y-1">
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {kingdoms.map((kingdom) => (
-                  <li key={`create-link-${kingdom.id}`}>
-                    <label>
+                  <li key={`create-link-${kingdom.id}`} className="panel">
+                    <label className="inline-flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={form.kingdomsInvolved.includes(kingdom.id)}
                         onChange={() =>
                           setForm((prev) => ({
                             ...prev,
-                            kingdomsInvolved: toggleKingdomSelection(prev.kingdomsInvolved, kingdom.id),
+                            kingdomsInvolved: toggleKingdomSelection(
+                              prev.kingdomsInvolved,
+                              kingdom.id,
+                            ),
                           }))
                         }
                       />
-                      <span className="ml-2">{kingdom.name}</span>
+                      <span>{kingdom.name}</span>
                     </label>
                   </li>
                 ))}
@@ -351,249 +382,256 @@ export default function TimelinePage() {
             )}
           </div>
 
-          <button type="submit" className="border px-3 py-1" disabled={eras.length === 0}>
-            Create Event
-          </button>
+          <div className="lg:col-span-2">
+            <button type="submit" className="border px-4 py-2" disabled={eras.length === 0}>
+              Create Event
+            </button>
+          </div>
         </form>
-      </div>
+      </SectionCard>
 
-      <h3 className="text-lg font-semibold">Existing Events</h3>
-      <div className="panel space-y-2">
-        <h4 className="font-semibold">Filters</h4>
-        <label className="block">
-          <span className="mr-2">Search</span>
-          <input
-            className="border px-2 py-1"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Filter by title or description"
-          />
-        </label>
+      <SectionCard title="Search & Filters" description="Narrow events by text, era, or linked kingdom.">
+        <div className="grid gap-3 md:grid-cols-3">
+          <Field label="Search">
+            <input
+              className="border px-2 py-1"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Filter by title or description"
+            />
+          </Field>
 
-        <label className="block">
-          <span className="mr-2">Filter by Era</span>
-          <select
-            className="border px-2 py-1"
-            value={selectedEraFilter}
-            onChange={(event) => setSelectedEraFilter(event.target.value)}
-          >
-            <option value="all">All</option>
-            {eras.map((era) => (
-              <option key={`era-filter-${era.id}`} value={era.id}>
-                {era.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Field label="Filter by Era">
+            <select
+              className="border px-2 py-1"
+              value={selectedEraFilter}
+              onChange={(event) => setSelectedEraFilter(event.target.value)}
+            >
+              <option value="all">All</option>
+              {eras.map((era) => (
+                <option key={`era-filter-${era.id}`} value={era.id}>
+                  {era.name}
+                </option>
+              ))}
+            </select>
+          </Field>
 
-        <label className="block">
-          <span className="mr-2">Filter by Linked Kingdom</span>
-          <select
-            className="border px-2 py-1"
-            value={selectedKingdomFilter}
-            onChange={(event) => setSelectedKingdomFilter(event.target.value)}
-          >
-            <option value="all">All</option>
-            {kingdoms.map((kingdom) => (
-              <option key={`kingdom-filter-${kingdom.id}`} value={kingdom.id}>
-                {kingdom.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p className="text-sm">
-        Showing {filteredEvents.length} of {sortedEvents.length} events
-      </p>
+          <Field label="Filter by Linked Kingdom">
+            <select
+              className="border px-2 py-1"
+              value={selectedKingdomFilter}
+              onChange={(event) => setSelectedKingdomFilter(event.target.value)}
+            >
+              <option value="all">All</option>
+              {kingdoms.map((kingdom) => (
+                <option key={`kingdom-filter-${kingdom.id}`} value={kingdom.id}>
+                  {kingdom.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
 
-      {sortedEvents.length === 0 ? (
-        <p className="empty-state">No events yet. Create your first event using the form above.</p>
-      ) : filteredEvents.length === 0 ? (
-        <p className="empty-state">No events match your filters.</p>
-      ) : (
-        <ul className="space-y-3">
-          {filteredEvents.map((eventItem) => {
-            const isEditing = editingId === eventItem.id;
+        <p className="muted text-sm">Showing {filteredEvents.length} of {sortedEvents.length} events</p>
+      </SectionCard>
 
-            return (
-              <li key={eventItem.id} className="border p-3">
-                {isEditing ? (
-                  <div className="space-y-2">
-                    <h4 className="font-semibold">Editing: {eventItem.title}</h4>
+      <SectionCard title="Timeline Results" description="Events stay sorted by your fantasy date rules.">
+        {sortedEvents.length === 0 ? (
+          <p className="empty-state">No events yet. Create your first event using the form above.</p>
+        ) : filteredEvents.length === 0 ? (
+          <p className="empty-state">No events match your filters.</p>
+        ) : (
+          <ul className="space-y-3">
+            {filteredEvents.map((eventItem) => {
+              const isEditing = editingId === eventItem.id;
 
-                    <label className="block">
-                      <span className="mr-2">Title</span>
-                      <input
-                        className="border px-2 py-1"
-                        value={editForm.title}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, title: event.target.value }))
-                        }
-                      />
-                    </label>
-                    {editErrors.title ? <p className="text-red-700">{editErrors.title}</p> : null}
+              return (
+                <li key={eventItem.id} className="panel space-y-3">
+                  {isEditing ? (
+                    <div className="panel-strong space-y-3 p-3">
+                      <h4 className="font-semibold">Editing: {eventItem.title}</h4>
 
-                    <label className="block">
-                      <span className="mr-2">Description</span>
-                      <textarea
-                        className="border px-2 py-1 align-top"
-                        value={editForm.description}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, description: event.target.value }))
-                        }
-                      />
-                    </label>
+                      <Field label="Title" error={editErrors.title}>
+                        <input
+                          className="border px-2 py-1"
+                          value={editForm.title}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, title: event.target.value }))
+                          }
+                        />
+                      </Field>
 
-                    <label className="block">
-                      <span className="mr-2">Era</span>
-                      <select
-                        className="border px-2 py-1"
-                        value={editForm.eraId}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, eraId: event.target.value }))
-                        }
-                        disabled={eras.length === 0}
-                      >
-                        {eras.length === 0 ? <option value="">No eras available</option> : null}
-                        {eras.map((era) => (
-                          <option key={era.id} value={era.id}>
-                            {era.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {editErrors.eraId ? <p className="text-red-700">{editErrors.eraId}</p> : null}
+                      <Field label="Description">
+                        <textarea
+                          className="border px-2 py-1 align-top"
+                          value={editForm.description}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, description: event.target.value }))
+                          }
+                        />
+                      </Field>
 
-                    <label className="block">
-                      <span className="mr-2">Year</span>
-                      <input
-                        className="border px-2 py-1"
-                        type="number"
-                        value={editForm.year}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, year: event.target.value }))
-                        }
-                      />
-                    </label>
-                    {editErrors.year ? <p className="text-red-700">{editErrors.year}</p> : null}
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <Field label="Era" error={editErrors.eraId}>
+                          <select
+                            className="border px-2 py-1"
+                            value={editForm.eraId}
+                            onChange={(event) =>
+                              setEditForm((prev) => ({ ...prev, eraId: event.target.value }))
+                            }
+                            disabled={eras.length === 0}
+                          >
+                            {eras.length === 0 ? <option value="">No eras available</option> : null}
+                            {eras.map((era) => (
+                              <option key={era.id} value={era.id}>
+                                {era.name}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
 
-                    <label className="block">
-                      <span className="mr-2">Month (index)</span>
-                      <input
-                        className="border px-2 py-1"
-                        type="number"
-                        value={editForm.month}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, month: event.target.value }))
-                        }
-                      />
-                    </label>
-                    {editErrors.month ? <p className="text-red-700">{editErrors.month}</p> : null}
+                        <Field label="Year" error={editErrors.year}>
+                          <input
+                            className="border px-2 py-1"
+                            type="number"
+                            value={editForm.year}
+                            onChange={(event) =>
+                              setEditForm((prev) => ({ ...prev, year: event.target.value }))
+                            }
+                          />
+                        </Field>
 
-                    <label className="block">
-                      <span className="mr-2">Day</span>
-                      <input
-                        className="border px-2 py-1"
-                        type="number"
-                        min={1}
-                        value={editForm.day}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, day: event.target.value }))
-                        }
-                      />
-                    </label>
-                    {editErrors.day ? <p className="text-red-700">{editErrors.day}</p> : null}
+                        <Field label="Month (index)" error={editErrors.month}>
+                          <input
+                            className="border px-2 py-1"
+                            type="number"
+                            value={editForm.month}
+                            onChange={(event) =>
+                              setEditForm((prev) => ({ ...prev, month: event.target.value }))
+                            }
+                          />
+                        </Field>
 
-                    <div>
-                      <p>Kingdoms Involved</p>
-                      {kingdoms.length === 0 ? (
-                        <p className="text-sm">No kingdoms available to link yet.</p>
-                      ) : (
-                        <ul className="space-y-1">
-                          {kingdoms.map((kingdom) => (
-                            <li key={`edit-link-${kingdom.id}`}>
-                              <label>
-                                <input
-                                  type="checkbox"
-                                  checked={editForm.kingdomsInvolved.includes(kingdom.id)}
-                                  onChange={() =>
-                                    setEditForm((prev) => ({
-                                      ...prev,
-                                      kingdomsInvolved: toggleKingdomSelection(
-                                        prev.kingdomsInvolved,
-                                        kingdom.id,
-                                      ),
-                                    }))
-                                  }
-                                />
-                                <span className="ml-2">{kingdom.name}</span>
-                              </label>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                        <Field label="Day" error={editErrors.day}>
+                          <input
+                            className="border px-2 py-1"
+                            type="number"
+                            min={1}
+                            value={editForm.day}
+                            onChange={(event) =>
+                              setEditForm((prev) => ({ ...prev, day: event.target.value }))
+                            }
+                          />
+                        </Field>
+                      </div>
+
+                      <div className="space-y-2">
+                        <p className="text-sm font-semibold">Kingdoms Involved</p>
+                        {kingdoms.length === 0 ? (
+                          <p className="empty-state">No kingdoms available to link yet.</p>
+                        ) : (
+                          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {kingdoms.map((kingdom) => (
+                              <li key={`edit-link-${kingdom.id}`} className="panel">
+                                <label className="inline-flex items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={editForm.kingdomsInvolved.includes(kingdom.id)}
+                                    onChange={() =>
+                                      setEditForm((prev) => ({
+                                        ...prev,
+                                        kingdomsInvolved: toggleKingdomSelection(
+                                          prev.kingdomsInvolved,
+                                          kingdom.id,
+                                        ),
+                                      }))
+                                    }
+                                  />
+                                  <span>{kingdom.name}</span>
+                                </label>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className="border px-4 py-2"
+                          onClick={() => saveEdit(eventItem.id)}
+                          disabled={eras.length === 0}
+                        >
+                          Save
+                        </button>
+                        <button type="button" className="border px-4 py-2" onClick={cancelEdit}>
+                          Cancel
+                        </button>
+                      </div>
                     </div>
+                  ) : (
+                    <>
+                      <div className="space-y-1">
+                        <h4 className="text-xl font-semibold">{eventItem.title}</h4>
+                        <p className="muted">{eventItem.description || "No description provided."}</p>
+                      </div>
 
-                    <div className="space-x-2">
-                      <button
-                        type="button"
-                        className="border px-3 py-1"
-                        onClick={() => saveEdit(eventItem.id)}
-                        disabled={eras.length === 0}
-                      >
-                        Save
-                      </button>
-                      <button type="button" className="border px-3 py-1" onClick={cancelEdit}>
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <p>
-                      <strong>Title:</strong> {eventItem.title}
-                    </p>
-                    <p>
-                      <strong>Description:</strong> {eventItem.description || "None"}
-                    </p>
-                    <p>
-                      <strong>Era ID:</strong> {eventItem.eraId}
-                    </p>
-                    <p>
-                      <strong>Date:</strong> {eventItem.year} / {eventItem.month} / {eventItem.day}
-                    </p>
-                    <p>
-                      <strong>Kingdoms Involved:</strong>{" "}
-                      {eventItem.kingdomsInvolved
-                        .map((kingdomId) => kingdomNameById.get(kingdomId) ?? `Unknown Kingdom (${kingdomId})`)
-                        .join(", ") || "None"}
-                    </p>
-                    <p>
-                      <strong>ID:</strong> {eventItem.id}
-                    </p>
-                    <div className="mt-2 space-x-2">
-                      <button
-                        type="button"
-                        className="border px-3 py-1"
-                        onClick={() => beginEdit(eventItem)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="border px-3 py-1"
-                        onClick={() => handleDelete(eventItem.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                        <p>
+                          <strong>Era:</strong> {eventItem.eraId}
+                        </p>
+                        <p>
+                          <strong>Year:</strong> {eventItem.year}
+                        </p>
+                        <p>
+                          <strong>Month:</strong> {eventItem.month}
+                        </p>
+                        <p>
+                          <strong>Day:</strong> {eventItem.day}
+                        </p>
+                      </div>
+
+                      <div className="space-y-1">
+                        <strong>Linked Kingdoms:</strong>
+                        {eventItem.kingdomsInvolved.length === 0 ? (
+                          <p>None</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            {eventItem.kingdomsInvolved.map((kingdomId) => (
+                              <span key={`${eventItem.id}-kingdom-${kingdomId}`} className="rounded-full border px-2 py-0.5 text-sm">
+                                {kingdomNameById.get(kingdomId) ?? `Unknown Kingdom (${kingdomId})`}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <p className="muted text-sm">ID: {eventItem.id}</p>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className="border px-3 py-1"
+                          onClick={() => beginEdit(eventItem)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="border px-3 py-1"
+                          onClick={() => handleDelete(eventItem.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SectionCard>
     </PageShell>
   );
 }
