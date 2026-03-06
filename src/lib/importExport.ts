@@ -1,5 +1,6 @@
 import { migrateState } from "@/lib/storage";
 import type { AppState } from "@/lib/types";
+import { isRecord } from "@/lib/validate";
 
 export const DEFAULT_EXPORT_FILENAME = "fantasy-kingdom-world.json";
 
@@ -38,6 +39,10 @@ export async function importStateFromJsonFile(file: File): Promise<AppState> {
   try {
     parsed = JSON.parse(rawText);
   } catch {
+    throw new Error("Invalid JSON file.");
+  }
+
+  if (!isRecord(parsed)) {
     throw new Error("Invalid JSON file.");
   }
 
