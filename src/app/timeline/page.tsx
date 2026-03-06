@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { sortTimelineEventsByDate } from "@/lib/date";
 import { makeId } from "@/lib/id";
 import type { TimelineEvent } from "@/lib/types";
@@ -13,7 +13,7 @@ type TimelineFormValues = {
   year: string;
   month: string;
   day: string;
-  kingdomsInvolved: string;
+  kingdomsInvolved: string[];
 };
 
 type TimelineFormErrors = Partial<Record<keyof TimelineFormValues, string>>;
@@ -25,7 +25,7 @@ const INITIAL_FORM: TimelineFormValues = {
   year: "0",
   month: "0",
   day: "1",
-  kingdomsInvolved: "",
+  kingdomsInvolved: [],
 };
 
 function toFormValues(event: TimelineEvent): TimelineFormValues {
@@ -36,7 +36,7 @@ function toFormValues(event: TimelineEvent): TimelineFormValues {
     year: String(event.year),
     month: String(event.month),
     day: String(event.day),
-    kingdomsInvolved: event.kingdomsInvolved.join(", "),
+    kingdomsInvolved: event.kingdomsInvolved,
   };
 }
 
@@ -100,11 +100,6 @@ function validateTimelineForm(
     return { errors, parsed: null };
   }
 
-  const kingdomsInvolved = form.kingdomsInvolved
-    .split(",")
-    .map((kingdomId) => kingdomId.trim())
-    .filter((kingdomId) => kingdomId.length > 0);
-
   return {
     errors: {},
     parsed: {
@@ -114,9 +109,15 @@ function validateTimelineForm(
       year,
       month,
       day,
-      kingdomsInvolved,
+      kingdomsInvolved: form.kingdomsInvolved,
     },
   };
+}
+
+function toggleKingdomSelection(selected: string[], kingdomId: string): string[] {
+  return selected.includes(kingdomId)
+    ? selected.filter((id) => id !== kingdomId)
+    : [...selected, kingdomId];
 }
 
 export default function TimelinePage() {
@@ -126,6 +127,12 @@ export default function TimelinePage() {
   const eraIds = eras.map((era) => era.id);
   const monthLengths = state.worldSettings.calendar.months.map((month) => month.days);
   const sortedEvents = sortTimelineEventsByDate(state.events, eras, monthLengths);
+
+  const kingdoms = state.kingdoms;
+  const kingdomNameById = useMemo(
+    () => new Map(kingdoms.map((kingdom) => [kingdom.id, kingdom.name])),
+    [kingdoms],
+  );
 
   const [form, setForm] = useState<TimelineFormValues>(() => ({
     ...INITIAL_FORM,
@@ -287,16 +294,32 @@ export default function TimelinePage() {
           </label>
           {errors.day ? <p className="text-red-700">{errors.day}</p> : null}
 
-          <label className="block">
-            <span className="mr-2">Kingdom IDs Involved (comma-separated)</span>
-            <input
-              className="border px-2 py-1"
-              value={form.kingdomsInvolved}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, kingdomsInvolved: event.target.value }))
-              }
-            />
-          </label>
+          <div>
+            <p>Kingdoms Involved</p>
+            {kingdoms.length === 0 ? (
+              <p className="text-sm">No kingdoms available to link yet.</p>
+            ) : (
+              <ul className="space-y-1">
+                {kingdoms.map((kingdom) => (
+                  <li key={`create-link-${kingdom.id}`}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={form.kingdomsInvolved.includes(kingdom.id)}
+                        onChange={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            kingdomsInvolved: toggleKingdomSelection(prev.kingdomsInvolved, kingdom.id),
+                          }))
+                        }
+                      />
+                      <span className="ml-2">{kingdom.name}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           <button type="submit" className="border px-3 py-1" disabled={eras.length === 0}>
             Create Event
@@ -402,16 +425,35 @@ export default function TimelinePage() {
                     </label>
                     {editErrors.day ? <p className="text-red-700">{editErrors.day}</p> : null}
 
-                    <label className="block">
-                      <span className="mr-2">Kingdom IDs Involved (comma-separated)</span>
-                      <input
-                        className="border px-2 py-1"
-                        value={editForm.kingdomsInvolved}
-                        onChange={(event) =>
-                          setEditForm((prev) => ({ ...prev, kingdomsInvolved: event.target.value }))
-                        }
-                      />
-                    </label>
+                    <div>
+                      <p>Kingdoms Involved</p>
+                      {kingdoms.length === 0 ? (
+                        <p className="text-sm">No kingdoms available to link yet.</p>
+                      ) : (
+                        <ul className="space-y-1">
+                          {kingdoms.map((kingdom) => (
+                            <li key={`edit-link-${kingdom.id}`}>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={editForm.kingdomsInvolved.includes(kingdom.id)}
+                                  onChange={() =>
+                                    setEditForm((prev) => ({
+                                      ...prev,
+                                      kingdomsInvolved: toggleKingdomSelection(
+                                        prev.kingdomsInvolved,
+                                        kingdom.id,
+                                      ),
+                                    }))
+                                  }
+                                />
+                                <span className="ml-2">{kingdom.name}</span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
 
                     <div className="space-x-2">
                       <button
@@ -442,7 +484,10 @@ export default function TimelinePage() {
                       <strong>Date:</strong> {eventItem.year} / {eventItem.month} / {eventItem.day}
                     </p>
                     <p>
-                      <strong>Kingdoms Involved:</strong> {eventItem.kingdomsInvolved.join(", ") || "None"}
+                      <strong>Kingdoms Involved:</strong>{" "}
+                      {eventItem.kingdomsInvolved
+                        .map((kingdomId) => kingdomNameById.get(kingdomId) ?? `Unknown Kingdom (${kingdomId})`)
+                        .join(", ") || "None"}
                     </p>
                     <p>
                       <strong>ID:</strong> {eventItem.id}
