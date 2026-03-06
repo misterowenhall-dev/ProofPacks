@@ -1,5 +1,6 @@
 "use client";
 
+import { makeId } from "@/lib/id";
 import { useAppState } from "@/state/AppStateProvider";
 import type { Era, WorldSettings } from "@/lib/types";
 
@@ -21,6 +22,32 @@ export default function SettingsPage() {
         ),
       },
     }));
+  };
+
+  const addMonth = () => {
+    updateWorldSettings((current) => ({
+      ...current,
+      calendar: {
+        ...current.calendar,
+        months: [...current.calendar.months, { name: "New Month", days: 30 }],
+      },
+    }));
+  };
+
+  const removeMonth = (index: number) => {
+    updateWorldSettings((current) => {
+      if (current.calendar.months.length <= 1) {
+        return current;
+      }
+
+      return {
+        ...current,
+        calendar: {
+          ...current.calendar,
+          months: current.calendar.months.filter((_, monthIndex) => monthIndex !== index),
+        },
+      };
+    });
   };
 
   const updateMonthDays = (index: number, nextValue: string) => {
@@ -48,6 +75,32 @@ export default function SettingsPage() {
         ),
       },
     }));
+  };
+
+  const addWeekday = () => {
+    updateWorldSettings((current) => ({
+      ...current,
+      calendar: {
+        ...current.calendar,
+        weekdays: [...current.calendar.weekdays, { name: "New Day" }],
+      },
+    }));
+  };
+
+  const removeWeekday = (index: number) => {
+    updateWorldSettings((current) => {
+      if (current.calendar.weekdays.length <= 1) {
+        return current;
+      }
+
+      return {
+        ...current,
+        calendar: {
+          ...current.calendar,
+          weekdays: current.calendar.weekdays.filter((_, weekdayIndex) => weekdayIndex !== index),
+        },
+      };
+    });
   };
 
   const updateEra = (index: number, updater: (era: Era) => Era) => {
@@ -79,6 +132,29 @@ export default function SettingsPage() {
     }));
   };
 
+  const addEra = () => {
+    updateWorldSettings((current) => ({
+      ...current,
+      eras: [
+        ...current.eras,
+        {
+          id: makeId(),
+          name: "New Era",
+          startYear: 0,
+          endYear: 100,
+          resetYearToZero: false,
+        },
+      ],
+    }));
+  };
+
+  const removeEra = (index: number) => {
+    updateWorldSettings((current) => ({
+      ...current,
+      eras: current.eras.filter((_, eraIndex) => eraIndex !== index),
+    }));
+  };
+
   return (
     <section className="space-y-4">
       <h2 className="text-2xl font-semibold">World Settings</h2>
@@ -102,6 +178,9 @@ export default function SettingsPage() {
 
       <div>
         <h3 className="text-lg font-semibold">Calendar</h3>
+        <button type="button" className="mb-2 border px-2 py-1" onClick={addMonth}>
+          Add Month
+        </button>
         <ul className="space-y-2">
           {worldSettings.calendar.months.map((month, index) => (
             <li key={`month-${index}`} className="border p-2">
@@ -123,6 +202,14 @@ export default function SettingsPage() {
                   onChange={(event) => updateMonthDays(index, event.target.value)}
                 />
               </label>
+              <button
+                type="button"
+                className="ml-2 border px-2 py-1"
+                onClick={() => removeMonth(index)}
+                disabled={worldSettings.calendar.months.length <= 1}
+              >
+                Remove
+              </button>
             </li>
           ))}
         </ul>
@@ -130,6 +217,9 @@ export default function SettingsPage() {
 
       <div>
         <h3 className="text-lg font-semibold">Weekdays</h3>
+        <button type="button" className="mb-2 border px-2 py-1" onClick={addWeekday}>
+          Add Weekday
+        </button>
         <ul className="space-y-2">
           {worldSettings.calendar.weekdays.map((weekday, index) => (
             <li key={`weekday-${index}`}>
@@ -141,6 +231,14 @@ export default function SettingsPage() {
                   onChange={(event) => updateWeekdayName(index, event.target.value)}
                 />
               </label>
+              <button
+                type="button"
+                className="ml-2 border px-2 py-1"
+                onClick={() => removeWeekday(index)}
+                disabled={worldSettings.calendar.weekdays.length <= 1}
+              >
+                Remove
+              </button>
             </li>
           ))}
         </ul>
@@ -148,6 +246,9 @@ export default function SettingsPage() {
 
       <div>
         <h3 className="text-lg font-semibold">Eras</h3>
+        <button type="button" className="mb-2 border px-2 py-1" onClick={addEra}>
+          Add Era
+        </button>
         <ul className="space-y-2">
           {worldSettings.eras.map((era, index) => (
             <li key={era.id} className="border p-2 space-y-2">
@@ -197,6 +298,9 @@ export default function SettingsPage() {
                 />
               </label>
               <p className="text-sm">ID: {era.id}</p>
+              <button type="button" className="border px-2 py-1" onClick={() => removeEra(index)}>
+                Remove
+              </button>
             </li>
           ))}
         </ul>
