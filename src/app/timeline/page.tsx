@@ -355,6 +355,7 @@ export default function TimelinePage() {
 
       <h3 className="text-lg font-semibold">Existing Events</h3>
       <div className="space-y-2">
+        <h4 className="font-semibold">Filters</h4>
         <label className="block">
           <span className="mr-2">Search</span>
           <input
@@ -402,7 +403,7 @@ export default function TimelinePage() {
       </p>
 
       {sortedEvents.length === 0 ? (
-        <p>No events yet.</p>
+        <p>No events yet. Create your first event using the form above.</p>
       ) : filteredEvents.length === 0 ? (
         <p>No events match your filters.</p>
       ) : (

@@ -275,7 +275,7 @@ export default function KingdomsPage() {
       </p>
 
       {state.kingdoms.length === 0 ? (
-        <p>No kingdoms yet.</p>
+        <p>No kingdoms yet. Create your first kingdom using the form above.</p>
       ) : filteredKingdoms.length === 0 ? (
         <p>No kingdoms match your filter.</p>
       ) : (
