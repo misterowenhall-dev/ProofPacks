@@ -14,15 +14,20 @@ export function SiteNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex gap-4 text-sm">
+    <nav className="flex flex-wrap gap-2 text-sm">
       {links.map((link) => {
-        const isActive = pathname === link.href;
+        const isActive =
+          pathname === link.href || (link.href !== "/" && pathname.startsWith(`${link.href}/`));
 
         return (
           <Link
             key={link.href}
             href={link.href}
-            className={isActive ? "underline font-semibold" : "underline"}
+            className={
+              isActive
+                ? "rounded-md border px-3 py-1 font-semibold no-underline"
+                : "rounded-md border border-transparent px-3 py-1 no-underline hover:border-[color:var(--line)]"
+            }
           >
             {link.label}
           </Link>

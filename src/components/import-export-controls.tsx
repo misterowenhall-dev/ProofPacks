@@ -44,7 +44,7 @@ export function ImportExportControls() {
   };
 
   return (
-    <section className="space-y-2 border p-3">
+    <section className="panel space-y-3">
       <h3 className="text-lg font-semibold">Import / Export</h3>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="border px-3 py-1" onClick={handleExport}>
@@ -53,7 +53,7 @@ export function ImportExportControls() {
         <input type="file" accept=".json,application/json" onChange={handleImport} />
       </div>
       {message ? (
-        <p className={message.type === "error" ? "text-red-700" : "text-green-700"}>{message.text}</p>
+        <p className={message.type === "error" ? "status-error" : "status-ok"}>{message.text}</p>
       ) : null}
     </section>
   );

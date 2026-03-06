@@ -186,11 +186,12 @@ export default function KingdomsPage() {
   });
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <h2 className="text-2xl font-semibold">Kingdoms</h2>
 
-      <div className="border p-3">
+      <div className="panel space-y-2">
         <h3 className="text-lg font-semibold">Create Kingdom</h3>
+        <p className="muted">Add a kingdom to start shaping your political landscape.</p>
         <form className="mt-2 space-y-2" onSubmit={handleCreate}>
           <label className="block">
             <span className="mr-2">Name</span>
@@ -261,7 +262,7 @@ export default function KingdomsPage() {
       </div>
 
       <h3 className="text-lg font-semibold">Existing Kingdoms</h3>
-      <label className="block">
+      <label className="block panel">
         <span className="mr-2">Search</span>
         <input
           className="border px-2 py-1"
@@ -275,9 +276,9 @@ export default function KingdomsPage() {
       </p>
 
       {state.kingdoms.length === 0 ? (
-        <p>No kingdoms yet. Create your first kingdom using the form above.</p>
+        <p className="empty-state">No kingdoms yet. Create your first kingdom using the form above.</p>
       ) : filteredKingdoms.length === 0 ? (
-        <p>No kingdoms match your filter.</p>
+        <p className="empty-state">No kingdoms match your filter.</p>
       ) : (
         <ul className="space-y-3">
           {filteredKingdoms.map((kingdom) => {

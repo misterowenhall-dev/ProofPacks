@@ -1,5 +1,166 @@
 @import "tailwindcss";
 
+:root {
+  --bg-deep: #0f1519;
+  --bg-mid: #182227;
+  --panel: rgba(23, 33, 38, 0.86);
+  --panel-strong: rgba(16, 24, 30, 0.92);
+  --text-main: #e8e2d2;
+  --text-muted: #b8b5a8;
+  --text-heading: #f6f0dd;
+  --accent: #d4ad6b;
+  --accent-strong: #e2bf82;
+  --line: rgba(215, 191, 143, 0.3);
+  --danger: #f0a4a4;
+  --success: #9dd8b0;
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--line);
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
+  color: var(--text-main);
+  font-family: var(--font-body), Cambria, "Times New Roman", serif;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(212, 173, 107, 0.08), transparent 40%),
+    radial-gradient(circle at 85% 0%, rgba(226, 191, 130, 0.05), transparent 35%),
+    linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 60%, #0b1013 100%);
+  line-height: 1.45;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  color: var(--text-heading);
+  letter-spacing: 0.01em;
+  font-family: var(--font-display), "Times New Roman", serif;
+}
+
+h2 {
+  font-size: 1.85rem;
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--accent-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: #f2d39d;
+}
+
+label {
+  color: var(--text-main);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.48rem 0.62rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: rgba(9, 14, 18, 0.72);
+  color: var(--text-main);
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(212, 173, 107, 0.25);
+}
+
+input[type="checkbox"] {
+  width: auto;
+  margin-top: 0;
+  accent-color: var(--accent);
+}
+
+button {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, rgba(62, 49, 33, 0.9), rgba(43, 34, 24, 0.95));
+  color: var(--text-heading);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+button:hover {
+  border-color: rgba(229, 201, 151, 0.55);
+  background: linear-gradient(180deg, rgba(77, 60, 40, 0.95), rgba(55, 42, 28, 0.98));
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+p {
+  margin: 0;
+}
+
+main section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--panel);
+  padding: 1rem;
+  backdrop-filter: blur(3px);
+}
+
+.panel-strong {
+  border: 1px solid rgba(236, 211, 163, 0.26);
+  border-radius: 1rem;
+  background: var(--panel-strong);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.empty-state {
+  border: 1px dashed rgba(215, 191, 143, 0.35);
+  border-radius: 0.75rem;
+  background: rgba(12, 18, 22, 0.55);
+  color: var(--text-muted);
+  padding: 0.8rem 0.95rem;
+}
+
+.status-ok {
+  color: var(--success);
+}
+
+.status-error {
+  color: var(--danger);
 }

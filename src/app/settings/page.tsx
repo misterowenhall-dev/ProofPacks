@@ -156,10 +156,10 @@ export default function SettingsPage() {
   };
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <h2 className="text-2xl font-semibold">World Settings</h2>
 
-      <div>
+      <div className="panel space-y-3">
         <h3 className="text-lg font-semibold">World</h3>
         <label className="block">
           <span className="mr-2">World Name</span>
@@ -176,13 +176,13 @@ export default function SettingsPage() {
         </label>
       </div>
 
-      <div>
+      <div className="panel space-y-3">
         <h3 className="text-lg font-semibold">Calendar</h3>
         <button type="button" className="mb-2 border px-2 py-1" onClick={addMonth}>
           Add Month
         </button>
         {worldSettings.calendar.months.length === 0 ? (
-          <p>No months configured yet.</p>
+          <p className="empty-state">No months configured yet.</p>
         ) : (
           <ul className="space-y-2">
             {worldSettings.calendar.months.map((month, index) => (
@@ -219,13 +219,13 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div>
+      <div className="panel space-y-3">
         <h3 className="text-lg font-semibold">Weekdays</h3>
         <button type="button" className="mb-2 border px-2 py-1" onClick={addWeekday}>
           Add Weekday
         </button>
         {worldSettings.calendar.weekdays.length === 0 ? (
-          <p>No weekdays configured yet.</p>
+          <p className="empty-state">No weekdays configured yet.</p>
         ) : (
           <ul className="space-y-2">
             {worldSettings.calendar.weekdays.map((weekday, index) => (
@@ -252,13 +252,13 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div>
+      <div className="panel space-y-3">
         <h3 className="text-lg font-semibold">Eras</h3>
         <button type="button" className="mb-2 border px-2 py-1" onClick={addEra}>
           Add Era
         </button>
         {worldSettings.eras.length === 0 ? (
-          <p>No eras configured yet. Add one to organize your timeline.</p>
+          <p className="empty-state">No eras configured yet. Add one to organize your timeline.</p>
         ) : (
           <ul className="space-y-2">
             {worldSettings.eras.map((era, index) => (

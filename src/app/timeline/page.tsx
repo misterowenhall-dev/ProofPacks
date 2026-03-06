@@ -243,11 +243,12 @@ export default function TimelinePage() {
   });
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <h2 className="text-2xl font-semibold">Timeline</h2>
 
-      <div className="border p-3">
+      <div className="panel space-y-2">
         <h3 className="text-lg font-semibold">Create Timeline Event</h3>
+        <p className="muted">Record major events and link them to eras and kingdoms.</p>
         <form className="mt-2 space-y-2" onSubmit={handleCreate}>
           <label className="block">
             <span className="mr-2">Title</span>
@@ -354,7 +355,7 @@ export default function TimelinePage() {
       </div>
 
       <h3 className="text-lg font-semibold">Existing Events</h3>
-      <div className="space-y-2">
+      <div className="panel space-y-2">
         <h4 className="font-semibold">Filters</h4>
         <label className="block">
           <span className="mr-2">Search</span>
@@ -403,9 +404,9 @@ export default function TimelinePage() {
       </p>
 
       {sortedEvents.length === 0 ? (
-        <p>No events yet. Create your first event using the form above.</p>
+        <p className="empty-state">No events yet. Create your first event using the form above.</p>
       ) : filteredEvents.length === 0 ? (
-        <p>No events match your filters.</p>
+        <p className="empty-state">No events match your filters.</p>
       ) : (
         <ul className="space-y-3">
           {filteredEvents.map((eventItem) => {
