@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { makeId } from "@/lib/id";
+import type { Kingdom } from "@/lib/types";
 import { useAppState } from "@/state/AppStateProvider";
 
 type FormValues = {
@@ -24,56 +25,144 @@ const INITIAL_FORM: FormValues = {
   description: "",
 };
 
+function toFormValues(kingdom: Kingdom): FormValues {
+  return {
+    name: kingdom.name,
+    capital: kingdom.capital,
+    governmentType: kingdom.governmentType,
+    population: String(kingdom.population),
+    traits: kingdom.traits.join(", "),
+    description: kingdom.description,
+  };
+}
+
+function validateKingdomForm(form: FormValues): {
+  errors: FormErrors;
+  parsed: {
+    name: string;
+    capital: string;
+    governmentType: string;
+    population: number;
+    traits: string[];
+    description: string;
+  } | null;
+} {
+  const errors: FormErrors = {};
+
+  const name = form.name.trim();
+  const capital = form.capital.trim();
+  const governmentType = form.governmentType.trim();
+  const population = Number.parseInt(form.population, 10);
+
+  if (name.length === 0) {
+    errors.name = "Name is required.";
+  }
+  if (capital.length === 0) {
+    errors.capital = "Capital is required.";
+  }
+  if (governmentType.length === 0) {
+    errors.governmentType = "Government type is required.";
+  }
+  if (!Number.isFinite(population) || population < 0) {
+    errors.population = "Population must be 0 or greater.";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { errors, parsed: null };
+  }
+
+  const traits = form.traits
+    .split(",")
+    .map((trait) => trait.trim())
+    .filter((trait) => trait.length > 0);
+
+  return {
+    errors: {},
+    parsed: {
+      name,
+      capital,
+      governmentType,
+      population,
+      traits,
+      description: form.description.trim(),
+    },
+  };
+}
+
 export default function KingdomsPage() {
   const { state, actions } = useAppState();
   const [form, setForm] = useState<FormValues>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<FormValues>(INITIAL_FORM);
+  const [editErrors, setEditErrors] = useState<FormErrors>({});
+
+  const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const nextErrors: FormErrors = {};
-    const name = form.name.trim();
-    const capital = form.capital.trim();
-    const governmentType = form.governmentType.trim();
-    const populationNumber = Number.parseInt(form.population, 10);
-
-    if (name.length === 0) {
-      nextErrors.name = "Name is required.";
-    }
-    if (capital.length === 0) {
-      nextErrors.capital = "Capital is required.";
-    }
-    if (governmentType.length === 0) {
-      nextErrors.governmentType = "Government type is required.";
-    }
-    if (!Number.isFinite(populationNumber) || populationNumber < 0) {
-      nextErrors.population = "Population must be 0 or greater.";
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
+    const result = validateKingdomForm(form);
+    if (!result.parsed) {
+      setErrors(result.errors);
       return;
     }
 
-    const traits = form.traits
-      .split(",")
-      .map((trait) => trait.trim())
-      .filter((trait) => trait.length > 0);
-
     actions.addKingdom({
       id: makeId(),
-      name,
-      capital,
-      governmentType,
-      population: populationNumber,
-      traits,
-      description: form.description.trim(),
+      name: result.parsed.name,
+      capital: result.parsed.capital,
+      governmentType: result.parsed.governmentType,
+      population: result.parsed.population,
+      traits: result.parsed.traits,
+      description: result.parsed.description,
       createdAt: Date.now(),
     });
 
     setErrors({});
     setForm(INITIAL_FORM);
+  };
+
+  const beginEdit = (kingdom: Kingdom) => {
+    setEditingId(kingdom.id);
+    setEditForm(toFormValues(kingdom));
+    setEditErrors({});
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditForm(INITIAL_FORM);
+    setEditErrors({});
+  };
+
+  const saveEdit = (id: string) => {
+    const result = validateKingdomForm(editForm);
+    if (!result.parsed) {
+      setEditErrors(result.errors);
+      return;
+    }
+
+    actions.updateKingdom(id, {
+      name: result.parsed.name,
+      capital: result.parsed.capital,
+      governmentType: result.parsed.governmentType,
+      population: result.parsed.population,
+      traits: result.parsed.traits,
+      description: result.parsed.description,
+    });
+
+    cancelEdit();
+  };
+
+  const handleDelete = (id: string) => {
+    const confirmed = window.confirm("Delete this kingdom?");
+    if (!confirmed) {
+      return;
+    }
+
+    actions.deleteKingdom(id);
+    if (editingId === id) {
+      cancelEdit();
+    }
   };
 
   return (
@@ -82,7 +171,7 @@ export default function KingdomsPage() {
 
       <div className="border p-3">
         <h3 className="text-lg font-semibold">Create Kingdom</h3>
-        <form className="mt-2 space-y-2" onSubmit={handleSubmit}>
+        <form className="mt-2 space-y-2" onSubmit={handleCreate}>
           <label className="block">
             <span className="mr-2">Name</span>
             <input
@@ -157,32 +246,148 @@ export default function KingdomsPage() {
         <p>No kingdoms yet.</p>
       ) : (
         <ul className="space-y-3">
-          {state.kingdoms.map((kingdom) => (
-            <li key={kingdom.id} className="border p-3">
-              <p>
-                <strong>Name:</strong> {kingdom.name}
-              </p>
-              <p>
-                <strong>Capital:</strong> {kingdom.capital}
-              </p>
-              <p>
-                <strong>Government:</strong> {kingdom.governmentType}
-              </p>
-              <p>
-                <strong>Population:</strong> {kingdom.population}
-              </p>
-              <p>
-                <strong>ID:</strong> {kingdom.id}
-              </p>
-              <button
-                type="button"
-                className="mt-2 border px-3 py-1"
-                onClick={() => actions.deleteKingdom(kingdom.id)}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
+          {state.kingdoms.map((kingdom) => {
+            const isEditing = editingId === kingdom.id;
+
+            return (
+              <li key={kingdom.id} className="border p-3">
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <h4 className="font-semibold">Editing: {kingdom.name}</h4>
+
+                    <label className="block">
+                      <span className="mr-2">Name</span>
+                      <input
+                        className="border px-2 py-1"
+                        value={editForm.name}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, name: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.name ? <p className="text-red-700">{editErrors.name}</p> : null}
+
+                    <label className="block">
+                      <span className="mr-2">Capital</span>
+                      <input
+                        className="border px-2 py-1"
+                        value={editForm.capital}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, capital: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.capital ? <p className="text-red-700">{editErrors.capital}</p> : null}
+
+                    <label className="block">
+                      <span className="mr-2">Government Type</span>
+                      <input
+                        className="border px-2 py-1"
+                        value={editForm.governmentType}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, governmentType: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.governmentType ? (
+                      <p className="text-red-700">{editErrors.governmentType}</p>
+                    ) : null}
+
+                    <label className="block">
+                      <span className="mr-2">Population</span>
+                      <input
+                        className="border px-2 py-1"
+                        type="number"
+                        min={0}
+                        value={editForm.population}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, population: event.target.value }))
+                        }
+                      />
+                    </label>
+                    {editErrors.population ? (
+                      <p className="text-red-700">{editErrors.population}</p>
+                    ) : null}
+
+                    <label className="block">
+                      <span className="mr-2">Traits (comma-separated)</span>
+                      <input
+                        className="border px-2 py-1"
+                        value={editForm.traits}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, traits: event.target.value }))
+                        }
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="mr-2">Description</span>
+                      <textarea
+                        className="border px-2 py-1 align-top"
+                        value={editForm.description}
+                        onChange={(event) =>
+                          setEditForm((prev) => ({ ...prev, description: event.target.value }))
+                        }
+                      />
+                    </label>
+
+                    <div className="space-x-2">
+                      <button
+                        type="button"
+                        className="border px-3 py-1"
+                        onClick={() => saveEdit(kingdom.id)}
+                      >
+                        Save
+                      </button>
+                      <button type="button" className="border px-3 py-1" onClick={cancelEdit}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p>
+                      <strong>Name:</strong> {kingdom.name}
+                    </p>
+                    <p>
+                      <strong>Capital:</strong> {kingdom.capital}
+                    </p>
+                    <p>
+                      <strong>Government:</strong> {kingdom.governmentType}
+                    </p>
+                    <p>
+                      <strong>Population:</strong> {kingdom.population}
+                    </p>
+                    <p>
+                      <strong>Traits:</strong> {kingdom.traits.join(", ") || "None"}
+                    </p>
+                    <p>
+                      <strong>Description:</strong> {kingdom.description || "None"}
+                    </p>
+                    <p>
+                      <strong>ID:</strong> {kingdom.id}
+                    </p>
+                    <div className="mt-2 space-x-2">
+                      <button
+                        type="button"
+                        className="border px-3 py-1"
+                        onClick={() => beginEdit(kingdom)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="border px-3 py-1"
+                        onClick={() => handleDelete(kingdom.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
