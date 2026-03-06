@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SiteNav } from "@/components/site-nav";
+import { AppStateProvider } from "@/state/AppStateProvider";
 
 export const metadata: Metadata = {
   title: "Fantasy Kingdom Creator",
@@ -15,13 +16,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <div className="min-h-screen">
-          <header className="border-b px-6 py-4">
-            <h1 className="text-xl font-semibold">Fantasy Kingdom Creator</h1>
-            <SiteNav />
-          </header>
-          <main className="px-6 py-8">{children}</main>
-        </div>
+        <AppStateProvider>
+          <div className="min-h-screen">
+            <header className="border-b px-6 py-4">
+              <h1 className="text-xl font-semibold">Fantasy Kingdom Creator</h1>
+              <SiteNav />
+            </header>
+            <main className="px-6 py-8">{children}</main>
+          </div>
+        </AppStateProvider>
       </body>
     </html>
   );
