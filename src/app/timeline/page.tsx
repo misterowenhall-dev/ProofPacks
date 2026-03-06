@@ -143,6 +143,9 @@ export default function TimelinePage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<TimelineFormValues>(INITIAL_FORM);
   const [editErrors, setEditErrors] = useState<TimelineFormErrors>({});
+  const [search, setSearch] = useState("");
+  const [selectedEraFilter, setSelectedEraFilter] = useState("all");
+  const [selectedKingdomFilter, setSelectedKingdomFilter] = useState("all");
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -215,6 +218,29 @@ export default function TimelinePage() {
       cancelEdit();
     }
   };
+
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredEvents = sortedEvents.filter((eventItem) => {
+    if (normalizedSearch.length > 0) {
+      const haystack = `${eventItem.title} ${eventItem.description}`.toLowerCase();
+      if (!haystack.includes(normalizedSearch)) {
+        return false;
+      }
+    }
+
+    if (selectedEraFilter !== "all" && eventItem.eraId !== selectedEraFilter) {
+      return false;
+    }
+
+    if (
+      selectedKingdomFilter !== "all" &&
+      !eventItem.kingdomsInvolved.includes(selectedKingdomFilter)
+    ) {
+      return false;
+    }
+
+    return true;
+  });
 
   return (
     <section className="space-y-4">
@@ -328,12 +354,60 @@ export default function TimelinePage() {
       </div>
 
       <h3 className="text-lg font-semibold">Existing Events</h3>
+      <div className="space-y-2">
+        <label className="block">
+          <span className="mr-2">Search</span>
+          <input
+            className="border px-2 py-1"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Filter by title or description"
+          />
+        </label>
+
+        <label className="block">
+          <span className="mr-2">Filter by Era</span>
+          <select
+            className="border px-2 py-1"
+            value={selectedEraFilter}
+            onChange={(event) => setSelectedEraFilter(event.target.value)}
+          >
+            <option value="all">All</option>
+            {eras.map((era) => (
+              <option key={`era-filter-${era.id}`} value={era.id}>
+                {era.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block">
+          <span className="mr-2">Filter by Linked Kingdom</span>
+          <select
+            className="border px-2 py-1"
+            value={selectedKingdomFilter}
+            onChange={(event) => setSelectedKingdomFilter(event.target.value)}
+          >
+            <option value="all">All</option>
+            {kingdoms.map((kingdom) => (
+              <option key={`kingdom-filter-${kingdom.id}`} value={kingdom.id}>
+                {kingdom.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="text-sm">
+        Showing {filteredEvents.length} of {sortedEvents.length} events
+      </p>
 
       {sortedEvents.length === 0 ? (
         <p>No events yet.</p>
+      ) : filteredEvents.length === 0 ? (
+        <p>No events match your filters.</p>
       ) : (
         <ul className="space-y-3">
-          {sortedEvents.map((eventItem) => {
+          {filteredEvents.map((eventItem) => {
             const isEditing = editingId === eventItem.id;
 
             return (

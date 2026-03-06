@@ -92,6 +92,7 @@ function validateKingdomForm(form: FormValues): {
 
 export default function KingdomsPage() {
   const { state, actions } = useAppState();
+  const [search, setSearch] = useState("");
   const [form, setForm] = useState<FormValues>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -165,6 +166,24 @@ export default function KingdomsPage() {
       cancelEdit();
     }
   };
+
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredKingdoms = state.kingdoms.filter((kingdom) => {
+    if (normalizedSearch.length === 0) {
+      return true;
+    }
+
+    const haystack = [
+      kingdom.name,
+      kingdom.capital,
+      kingdom.governmentType,
+      kingdom.traits.join(" "),
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    return haystack.includes(normalizedSearch);
+  });
 
   return (
     <section className="space-y-4">
@@ -242,12 +261,26 @@ export default function KingdomsPage() {
       </div>
 
       <h3 className="text-lg font-semibold">Existing Kingdoms</h3>
+      <label className="block">
+        <span className="mr-2">Search</span>
+        <input
+          className="border px-2 py-1"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Filter by name, capital, government, traits"
+        />
+      </label>
+      <p className="text-sm">
+        Showing {filteredKingdoms.length} of {state.kingdoms.length} kingdoms
+      </p>
 
       {state.kingdoms.length === 0 ? (
         <p>No kingdoms yet.</p>
+      ) : filteredKingdoms.length === 0 ? (
+        <p>No kingdoms match your filter.</p>
       ) : (
         <ul className="space-y-3">
-          {state.kingdoms.map((kingdom) => {
+          {filteredKingdoms.map((kingdom) => {
             const isEditing = editingId === kingdom.id;
 
             return (
