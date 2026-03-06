@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { makeId } from "@/lib/id";
 import type { Kingdom } from "@/lib/types";
@@ -368,6 +369,9 @@ export default function KingdomsPage() {
                       <strong>ID:</strong> {kingdom.id}
                     </p>
                     <div className="mt-2 space-x-2">
+                      <Link href={`/kingdoms/${kingdom.id}`} className="inline-block border px-3 py-1">
+                        View
+                      </Link>
                       <button
                         type="button"
                         className="border px-3 py-1"
