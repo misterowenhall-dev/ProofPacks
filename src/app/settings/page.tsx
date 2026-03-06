@@ -1,6 +1,5 @@
 "use client";
 
-import { ImportExportControls } from "@/components/import-export-controls";
 import { useAppState } from "@/state/AppStateProvider";
 import type { Era, WorldSettings } from "@/lib/types";
 
@@ -202,8 +201,6 @@ export default function SettingsPage() {
           ))}
         </ul>
       </div>
-
-      <ImportExportControls />
     </section>
   );
 }
