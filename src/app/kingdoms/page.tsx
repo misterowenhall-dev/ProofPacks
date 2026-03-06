@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { makeId } from "@/lib/id";
+import { PageShell } from "@/components/page-shell";
 import type { Kingdom } from "@/lib/types";
 import { useAppState } from "@/state/AppStateProvider";
 
@@ -186,8 +187,10 @@ export default function KingdomsPage() {
   });
 
   return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold">Kingdoms</h2>
+    <PageShell
+      title="Kingdoms"
+      intro="Create, browse, and maintain kingdoms that shape your world."
+    >
 
       <div className="panel space-y-2">
         <h3 className="text-lg font-semibold">Create Kingdom</h3>
@@ -428,6 +431,6 @@ export default function KingdomsPage() {
           })}
         </ul>
       )}
-    </section>
+    </PageShell>
   );
 }

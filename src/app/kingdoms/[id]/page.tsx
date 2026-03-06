@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { PageShell } from "@/components/page-shell";
 import { useAppState } from "@/state/AppStateProvider";
 
 export default function KingdomDetailPage() {
@@ -13,19 +14,17 @@ export default function KingdomDetailPage() {
 
   if (!kingdom) {
     return (
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold">Kingdom Detail</h2>
+      <PageShell title="Kingdom Detail">
         <p className="empty-state">Kingdom not found.</p>
         <Link href="/kingdoms" className="inline-block border px-3 py-1 no-underline">
           Back to Kingdoms
         </Link>
-      </section>
+      </PageShell>
     );
   }
 
   return (
-    <section className="space-y-4">
-      <h2 className="text-2xl font-semibold">{kingdom.name}</h2>
+    <PageShell title={kingdom.name} intro="Kingdom overview">
       <div className="panel space-y-2">
         <p>
           <strong>Capital:</strong> {kingdom.capital}
@@ -52,6 +51,6 @@ export default function KingdomDetailPage() {
       <Link href="/kingdoms" className="inline-block border px-3 py-1 no-underline">
         Back to Kingdoms
       </Link>
-    </section>
+    </PageShell>
   );
 }

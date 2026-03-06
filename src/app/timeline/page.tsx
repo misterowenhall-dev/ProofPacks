@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { sortTimelineEventsByDate } from "@/lib/date";
 import { makeId } from "@/lib/id";
+import { PageShell } from "@/components/page-shell";
 import type { TimelineEvent } from "@/lib/types";
 import { useAppState } from "@/state/AppStateProvider";
 
@@ -243,8 +244,10 @@ export default function TimelinePage() {
   });
 
   return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold">Timeline</h2>
+    <PageShell
+      title="Timeline"
+      intro="Capture historical events, assign eras, and link kingdoms involved."
+    >
 
       <div className="panel space-y-2">
         <h3 className="text-lg font-semibold">Create Timeline Event</h3>
@@ -591,6 +594,6 @@ export default function TimelinePage() {
           })}
         </ul>
       )}
-    </section>
+    </PageShell>
   );
 }

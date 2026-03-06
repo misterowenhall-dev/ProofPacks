@@ -1,6 +1,7 @@
 "use client";
 
 import { makeId } from "@/lib/id";
+import { PageShell } from "@/components/page-shell";
 import { useAppState } from "@/state/AppStateProvider";
 import type { Era, WorldSettings } from "@/lib/types";
 
@@ -156,8 +157,10 @@ export default function SettingsPage() {
   };
 
   return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold">World Settings</h2>
+    <PageShell
+      title="World Settings"
+      intro="Define your world name, calendar structure, and timeline eras."
+    >
 
       <div className="panel space-y-3">
         <h3 className="text-lg font-semibold">World</h3>
@@ -317,6 +320,6 @@ export default function SettingsPage() {
           </ul>
         )}
       </div>
-    </section>
+    </PageShell>
   );
 }

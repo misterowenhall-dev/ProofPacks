@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ImportExportControls } from "@/components/import-export-controls";
+import { PageShell } from "@/components/page-shell";
 import { useAppState } from "@/state/AppStateProvider";
 
 export default function HomePage() {
@@ -17,8 +18,23 @@ export default function HomePage() {
   };
 
   return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold">Dashboard</h2>
+    <PageShell
+      title="Dashboard"
+      intro="Track your world at a glance, then jump into settings, kingdoms, or timeline editing."
+      actions={
+        <>
+          <Link href="/settings" className="inline-block border px-3 py-1">
+            Settings
+          </Link>
+          <Link href="/kingdoms" className="inline-block border px-3 py-1">
+            Kingdoms
+          </Link>
+          <Link href="/timeline" className="inline-block border px-3 py-1">
+            Timeline
+          </Link>
+        </>
+      }
+    >
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="panel">
@@ -43,18 +59,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Link href="/settings" className="inline-block border px-3 py-1">
-          Settings
-        </Link>
-        <Link href="/kingdoms" className="inline-block border px-3 py-1">
-          Kingdoms
-        </Link>
-        <Link href="/timeline" className="inline-block border px-3 py-1">
-          Timeline
-        </Link>
-      </div>
-
       <button type="button" className="border px-3 py-1" onClick={handleResetAllData}>
         Reset All Data
       </button>
@@ -64,6 +68,6 @@ export default function HomePage() {
         <p className="muted">Export your world to JSON or import a saved world file.</p>
         <ImportExportControls />
       </div>
-    </section>
+    </PageShell>
   );
 }
