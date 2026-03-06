@@ -19,7 +19,7 @@ function SectionHeader({ title, description, action }: SectionHeaderProps) {
         <h3 className="text-xl font-semibold">{title}</h3>
         {description ? <p className="muted text-sm">{description}</p> : null}
       </div>
-      {action ? <div className="flex items-center gap-2">{action}</div> : null}
+      {action ? <div className="flex w-full items-center gap-2 sm:w-auto">{action}</div> : null}
     </div>
   );
 }
@@ -207,7 +207,7 @@ export default function SettingsPage() {
           title="Calendar Months"
           description="Months define the structure of your in-world year."
           action={
-            <button type="button" className="border px-3 py-1" onClick={addMonth}>
+            <button type="button" className="w-full border px-3 py-2 sm:w-auto" onClick={addMonth}>
               Add Month
             </button>
           }
@@ -215,7 +215,7 @@ export default function SettingsPage() {
         {worldSettings.calendar.months.length === 0 ? (
           <p className="empty-state">No months configured yet.</p>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {worldSettings.calendar.months.map((month, index) => (
               <li key={`month-${index}`} className="panel space-y-3">
                 <p className="muted text-xs uppercase tracking-wide">Month {index + 1}</p>
@@ -239,7 +239,7 @@ export default function SettingsPage() {
                 </label>
                 <button
                   type="button"
-                  className="border px-3 py-1"
+                  className="w-full border px-3 py-2 sm:w-auto"
                   onClick={() => removeMonth(index)}
                   disabled={worldSettings.calendar.months.length <= 1}
                 >
@@ -256,7 +256,7 @@ export default function SettingsPage() {
           title="Weekdays"
           description="Edit the sequence of weekdays used by your calendar."
           action={
-            <button type="button" className="border px-3 py-1" onClick={addWeekday}>
+            <button type="button" className="w-full border px-3 py-2 sm:w-auto" onClick={addWeekday}>
               Add Weekday
             </button>
           }
@@ -277,7 +277,7 @@ export default function SettingsPage() {
                 </label>
                 <button
                   type="button"
-                  className="border px-3 py-1"
+                  className="w-full border px-3 py-2 sm:w-auto"
                   onClick={() => removeWeekday(index)}
                   disabled={worldSettings.calendar.weekdays.length <= 1}
                 >
@@ -294,7 +294,7 @@ export default function SettingsPage() {
           title="Eras"
           description="Use eras to segment your timeline into broad historical periods."
           action={
-            <button type="button" className="border px-3 py-1" onClick={addEra}>
+            <button type="button" className="w-full border px-3 py-2 sm:w-auto" onClick={addEra}>
               Add Era
             </button>
           }
@@ -355,7 +355,11 @@ export default function SettingsPage() {
                   <p className="muted text-sm">ID: {era.id}</p>
                 </div>
                 <div>
-                  <button type="button" className="border px-3 py-1" onClick={() => removeEra(index)}>
+                  <button
+                    type="button"
+                    className="w-full border px-3 py-2 sm:w-auto"
+                    onClick={() => removeEra(index)}
+                  >
                     Remove Era
                   </button>
                 </div>

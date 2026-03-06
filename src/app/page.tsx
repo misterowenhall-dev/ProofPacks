@@ -78,7 +78,7 @@ export default function HomePage() {
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-end justify-between gap-2">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-2">
           <h3>World Summary</h3>
           <p className="muted text-sm">Overview of your current saved state</p>
         </div>
@@ -106,7 +106,7 @@ export default function HomePage() {
           <ImportExportControls />
         </div>
 
-        <div className="panel space-y-2 lg:min-w-52">
+        <div className="panel space-y-2 lg:min-w-56">
           <h3>Danger Zone</h3>
           <p className="muted text-sm">This clears your current saved app state and restores defaults.</p>
           <button type="button" className="w-full px-3 py-2" onClick={handleResetAllData}>

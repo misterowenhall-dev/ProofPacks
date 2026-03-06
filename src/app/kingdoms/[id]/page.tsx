@@ -16,7 +16,10 @@ export default function KingdomDetailPage() {
     return (
       <PageShell title="Kingdom Detail">
         <p className="empty-state">Kingdom not found.</p>
-        <Link href="/kingdoms" className="inline-block border px-3 py-1 no-underline">
+        <Link
+          href="/kingdoms"
+          className="inline-block w-full border px-3 py-2 text-center no-underline sm:w-auto"
+        >
           Back to Kingdoms
         </Link>
       </PageShell>
@@ -25,7 +28,7 @@ export default function KingdomDetailPage() {
 
   return (
     <PageShell title={kingdom.name} intro="Kingdom overview">
-      <div className="panel space-y-2">
+      <div className="panel space-y-3">
         <p>
           <strong>Capital:</strong> {kingdom.capital}
         </p>
@@ -48,7 +51,10 @@ export default function KingdomDetailPage() {
           <strong>Created At:</strong> {new Date(kingdom.createdAt).toLocaleString()}
         </p>
       </div>
-      <Link href="/kingdoms" className="inline-block border px-3 py-1 no-underline">
+      <Link
+        href="/kingdoms"
+        className="inline-block w-full border px-3 py-2 text-center no-underline sm:w-auto"
+      >
         Back to Kingdoms
       </Link>
     </PageShell>

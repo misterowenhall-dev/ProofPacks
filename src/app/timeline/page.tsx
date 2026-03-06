@@ -287,7 +287,7 @@ export default function TimelinePage() {
         title="Event Creation"
         description="Record a historical event and connect it to eras and kingdoms."
       >
-        <form className="grid gap-3 lg:grid-cols-2" onSubmit={handleCreate}>
+        <form className="grid gap-3 md:grid-cols-2" onSubmit={handleCreate}>
           <Field label="Title" error={errors.title}>
             <input
               className="border px-2 py-1"
@@ -312,7 +312,7 @@ export default function TimelinePage() {
             </select>
           </Field>
 
-          <div className="lg:col-span-2">
+          <div className="md:col-span-2">
             <Field label="Description">
               <textarea
                 className="border px-2 py-1 align-top"
@@ -352,12 +352,12 @@ export default function TimelinePage() {
             />
           </Field>
 
-          <div className="lg:col-span-2 space-y-2">
+          <div className="md:col-span-2 space-y-2">
             <p className="text-sm font-semibold">Kingdoms Involved</p>
             {kingdoms.length === 0 ? (
               <p className="empty-state">No kingdoms available to link yet.</p>
             ) : (
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {kingdoms.map((kingdom) => (
                   <li key={`create-link-${kingdom.id}`} className="panel">
                     <label className="inline-flex items-center gap-2">
@@ -382,8 +382,12 @@ export default function TimelinePage() {
             )}
           </div>
 
-          <div className="lg:col-span-2">
-            <button type="submit" className="border px-4 py-2" disabled={eras.length === 0}>
+          <div className="md:col-span-2">
+            <button
+              type="submit"
+              className="w-full border px-4 py-2 sm:w-auto"
+              disabled={eras.length === 0}
+            >
               Create Event
             </button>
           </div>
@@ -391,7 +395,7 @@ export default function TimelinePage() {
       </SectionCard>
 
       <SectionCard title="Search & Filters" description="Narrow events by text, era, or linked kingdom.">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 lg:grid-cols-3">
           <Field label="Search">
             <input
               className="border px-2 py-1"
@@ -530,7 +534,7 @@ export default function TimelinePage() {
                         {kingdoms.length === 0 ? (
                           <p className="empty-state">No kingdoms available to link yet.</p>
                         ) : (
-                          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                             {kingdoms.map((kingdom) => (
                               <li key={`edit-link-${kingdom.id}`} className="panel">
                                 <label className="inline-flex items-center gap-2">
@@ -558,13 +562,17 @@ export default function TimelinePage() {
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="border px-4 py-2"
+                          className="w-full border px-4 py-2 sm:w-auto"
                           onClick={() => saveEdit(eventItem.id)}
                           disabled={eras.length === 0}
                         >
                           Save
                         </button>
-                        <button type="button" className="border px-4 py-2" onClick={cancelEdit}>
+                        <button
+                          type="button"
+                          className="w-full border px-4 py-2 sm:w-auto"
+                          onClick={cancelEdit}
+                        >
                           Cancel
                         </button>
                       </div>
@@ -576,7 +584,7 @@ export default function TimelinePage() {
                         <p className="muted">{eventItem.description || "No description provided."}</p>
                       </div>
 
-                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                         <p>
                           <strong>Era:</strong> {eventItem.eraId}
                         </p>
@@ -611,14 +619,14 @@ export default function TimelinePage() {
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="border px-3 py-1"
+                          className="w-full border px-3 py-2 sm:w-auto"
                           onClick={() => beginEdit(eventItem)}
                         >
                           Edit
                         </button>
                         <button
                           type="button"
-                          className="border px-3 py-1"
+                          className="w-full border px-3 py-2 sm:w-auto"
                           onClick={() => handleDelete(eventItem.id)}
                         >
                           Delete

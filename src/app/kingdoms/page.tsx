@@ -229,7 +229,7 @@ export default function KingdomsPage() {
         title="Kingdom Creation"
         description="Add a kingdom to start shaping your political landscape."
       >
-        <form className="grid gap-3 lg:grid-cols-2" onSubmit={handleCreate}>
+        <form className="grid gap-3 md:grid-cols-2" onSubmit={handleCreate}>
           <Field label="Name" error={errors.name}>
             <input
               className="border px-2 py-1"
@@ -274,7 +274,7 @@ export default function KingdomsPage() {
             />
           </Field>
 
-          <div className="lg:col-span-2">
+          <div className="md:col-span-2">
             <Field label="Description">
             <textarea
               className="border px-2 py-1 align-top"
@@ -284,8 +284,8 @@ export default function KingdomsPage() {
             </Field>
           </div>
 
-          <div className="lg:col-span-2">
-            <button type="submit" className="border px-4 py-2">
+          <div className="md:col-span-2">
+            <button type="submit" className="w-full border px-4 py-2 sm:w-auto">
             Create Kingdom
           </button>
           </div>
@@ -312,7 +312,7 @@ export default function KingdomsPage() {
       ) : filteredKingdoms.length === 0 ? (
         <p className="empty-state">No kingdoms match your filter.</p>
       ) : (
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid gap-3 xl:grid-cols-2">
           {filteredKingdoms.map((kingdom) => {
             const isEditing = editingId === kingdom.id;
 
@@ -387,12 +387,12 @@ export default function KingdomsPage() {
                       <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                          className="border px-4 py-2"
+                          className="w-full border px-4 py-2 sm:w-auto"
                         onClick={() => saveEdit(kingdom.id)}
                       >
                         Save
                       </button>
-                        <button type="button" className="border px-4 py-2" onClick={cancelEdit}>
+                        <button type="button" className="w-full border px-4 py-2 sm:w-auto" onClick={cancelEdit}>
                         Cancel
                       </button>
                     </div>
@@ -435,19 +435,22 @@ export default function KingdomsPage() {
                       <strong>ID:</strong> {kingdom.id}
                     </p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                      <Link href={`/kingdoms/${kingdom.id}`} className="inline-block border px-3 py-1">
+                      <Link
+                        href={`/kingdoms/${kingdom.id}`}
+                        className="inline-block w-full border px-3 py-2 text-center sm:w-auto"
+                      >
                         View
                       </Link>
                       <button
                         type="button"
-                        className="border px-3 py-1"
+                        className="w-full border px-3 py-2 sm:w-auto"
                         onClick={() => beginEdit(kingdom)}
                       >
                         Edit
                       </button>
                       <button
                         type="button"
-                        className="border px-3 py-1"
+                        className="w-full border px-3 py-2 sm:w-auto"
                         onClick={() => handleDelete(kingdom.id)}
                       >
                         Delete

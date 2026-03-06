@@ -30,18 +30,18 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${displayFont.variable} ${bodyFont.variable}`}>
         <AppStateProvider>
-          <div className="min-h-screen px-3 py-5 sm:px-6 lg:px-10">
-            <header className="panel panel-strong mx-auto mb-6 w-full max-w-6xl space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h1 className="text-3xl font-semibold">Fantasy Kingdom Creator</h1>
-                  <p className="muted">Build worlds, kingdoms, and timelines in one place.</p>
+          <div className="min-h-screen px-3 py-4 sm:px-5 sm:py-6 lg:px-10">
+            <header className="panel panel-strong mx-auto mb-4 w-full max-w-6xl space-y-3 sm:mb-6 sm:space-y-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+                <div className="space-y-1">
+                  <h1 className="text-2xl font-semibold sm:text-3xl">Fantasy Kingdom Creator</h1>
+                  <p className="muted text-sm sm:text-base">Build worlds, kingdoms, and timelines in one place.</p>
                 </div>
-                <p className="muted text-sm">Worldbuilding Workspace</p>
+                <p className="muted text-xs sm:text-sm">Worldbuilding Workspace</p>
               </div>
               <SiteNav />
             </header>
-            <main className="mx-auto w-full max-w-6xl pb-8">{children}</main>
+            <main className="mx-auto w-full max-w-6xl pb-8 sm:pb-10">{children}</main>
           </div>
         </AppStateProvider>
       </body>
