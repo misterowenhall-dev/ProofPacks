@@ -21,14 +21,14 @@ export const DEFAULT_STATE: AppState = {
     },
     eras: [
       {
-        id: "era-1",
+        id: "era-age-of-dawn",
         name: "Age of Dawn",
         startYear: 0,
         endYear: 1000,
         resetYearToZero: true,
       },
       {
-        id: "era-2",
+        id: "era-age-of-kingdoms",
         name: "Age of Kingdoms",
         startYear: 1000,
         endYear: 3000,
@@ -38,4 +38,5 @@ export const DEFAULT_STATE: AppState = {
   },
   kingdoms: [],
   events: [],
+  relationships: [],
 };

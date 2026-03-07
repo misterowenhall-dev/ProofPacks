@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { makeId } from "@/lib/id";
 import { PageShell } from "@/components/page-shell";
-import type { Kingdom } from "@/lib/types";
+import type { Kingdom, KingdomRelationship, KingdomRelationshipType } from "@/lib/types";
 import { useAppState } from "@/state/AppStateProvider";
 
 type FormValues = {
@@ -18,12 +18,36 @@ type FormValues = {
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
 
+type RelationshipFormValues = {
+  kingdomAId: string;
+  kingdomBId: string;
+  type: KingdomRelationshipType;
+  description: string;
+};
+
+type RelationshipFormErrors = Partial<Record<keyof RelationshipFormValues, string>>;
+
 const INITIAL_FORM: FormValues = {
   name: "",
   capital: "",
   governmentType: "",
   population: "0",
   traits: "",
+  description: "",
+};
+
+const RELATIONSHIP_TYPES: KingdomRelationshipType[] = [
+  "ally",
+  "enemy",
+  "neutral",
+  "trade",
+  "vassal",
+];
+
+const INITIAL_RELATIONSHIP_FORM: RelationshipFormValues = {
+  kingdomAId: "",
+  kingdomBId: "",
+  type: "neutral",
   description: "",
 };
 
@@ -125,6 +149,49 @@ function validateKingdomForm(form: FormValues): {
   };
 }
 
+function toRelationshipFormValues(relationship: KingdomRelationship): RelationshipFormValues {
+  return {
+    kingdomAId: relationship.kingdomAId,
+    kingdomBId: relationship.kingdomBId,
+    type: relationship.type,
+    description: relationship.description ?? "",
+  };
+}
+
+function validateRelationshipForm(form: RelationshipFormValues): {
+  errors: RelationshipFormErrors;
+  parsed: RelationshipFormValues | null;
+} {
+  const errors: RelationshipFormErrors = {};
+
+  if (form.kingdomAId.trim().length === 0) {
+    errors.kingdomAId = "Kingdom A is required.";
+  }
+  if (form.kingdomBId.trim().length === 0) {
+    errors.kingdomBId = "Kingdom B is required.";
+  }
+  if (form.kingdomAId.trim().length > 0 && form.kingdomAId === form.kingdomBId) {
+    errors.kingdomBId = "Kingdom A and Kingdom B must be different.";
+  }
+  if (!RELATIONSHIP_TYPES.includes(form.type)) {
+    errors.type = "Relationship type is required.";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { errors, parsed: null };
+  }
+
+  return {
+    errors: {},
+    parsed: {
+      kingdomAId: form.kingdomAId,
+      kingdomBId: form.kingdomBId,
+      type: form.type,
+      description: form.description.trim(),
+    },
+  };
+}
+
 export default function KingdomsPage() {
   const { state, actions } = useAppState();
   const [search, setSearch] = useState("");
@@ -134,6 +201,17 @@ export default function KingdomsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<FormValues>(INITIAL_FORM);
   const [editErrors, setEditErrors] = useState<FormErrors>({});
+  const [relationshipForm, setRelationshipForm] = useState<RelationshipFormValues>(
+    INITIAL_RELATIONSHIP_FORM,
+  );
+  const [relationshipErrors, setRelationshipErrors] = useState<RelationshipFormErrors>({});
+  const [editingRelationshipId, setEditingRelationshipId] = useState<string | null>(null);
+  const [editRelationshipForm, setEditRelationshipForm] = useState<RelationshipFormValues>(
+    INITIAL_RELATIONSHIP_FORM,
+  );
+  const [editRelationshipErrors, setEditRelationshipErrors] = useState<RelationshipFormErrors>(
+    {},
+  );
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -203,6 +281,8 @@ export default function KingdomsPage() {
   };
 
   const normalizedSearch = search.trim().toLowerCase();
+  const kingdomNameById = new Map(state.kingdoms.map((kingdom) => [kingdom.id, kingdom.name]));
+  const canCreateRelationship = state.kingdoms.length >= 2;
   const filteredKingdoms = state.kingdoms.filter((kingdom) => {
     if (normalizedSearch.length === 0) {
       return true;
@@ -219,6 +299,76 @@ export default function KingdomsPage() {
 
     return haystack.includes(normalizedSearch);
   });
+
+  const handleRelationshipCreate = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!canCreateRelationship) {
+      setRelationshipErrors({
+        kingdomAId: "You need at least 2 kingdoms before creating relationships.",
+      });
+      return;
+    }
+
+    const result = validateRelationshipForm(relationshipForm);
+    if (!result.parsed) {
+      setRelationshipErrors(result.errors);
+      return;
+    }
+
+    actions.addRelationship({
+      id: makeId(),
+      kingdomAId: result.parsed.kingdomAId,
+      kingdomBId: result.parsed.kingdomBId,
+      type: result.parsed.type,
+      description: result.parsed.description || undefined,
+      createdAt: Date.now(),
+    });
+
+    setRelationshipErrors({});
+    setRelationshipForm(INITIAL_RELATIONSHIP_FORM);
+  };
+
+  const beginRelationshipEdit = (relationship: KingdomRelationship) => {
+    setEditingRelationshipId(relationship.id);
+    setEditRelationshipForm(toRelationshipFormValues(relationship));
+    setEditRelationshipErrors({});
+  };
+
+  const cancelRelationshipEdit = () => {
+    setEditingRelationshipId(null);
+    setEditRelationshipForm(INITIAL_RELATIONSHIP_FORM);
+    setEditRelationshipErrors({});
+  };
+
+  const saveRelationshipEdit = (id: string) => {
+    const result = validateRelationshipForm(editRelationshipForm);
+    if (!result.parsed) {
+      setEditRelationshipErrors(result.errors);
+      return;
+    }
+
+    actions.updateRelationship(id, {
+      kingdomAId: result.parsed.kingdomAId,
+      kingdomBId: result.parsed.kingdomBId,
+      type: result.parsed.type,
+      description: result.parsed.description || undefined,
+    });
+
+    cancelRelationshipEdit();
+  };
+
+  const handleRelationshipDelete = (id: string) => {
+    const confirmed = window.confirm("Delete this relationship?");
+    if (!confirmed) {
+      return;
+    }
+
+    actions.deleteRelationship(id);
+    if (editingRelationshipId === id) {
+      cancelRelationshipEdit();
+    }
+  };
 
   return (
     <PageShell
@@ -448,6 +598,234 @@ export default function KingdomsPage() {
             })}
           </ul>
         )}
+      </SectionCard>
+
+      <SectionCard
+        title="Kingdom Relationships"
+        description="Define diplomacy links between kingdoms (alliances, rivalries, trade, and more)."
+      >
+        <form className="grid gap-3 md:grid-cols-2" onSubmit={handleRelationshipCreate}>
+          <Field label="Kingdom A" error={relationshipErrors.kingdomAId}>
+            <select
+              value={relationshipForm.kingdomAId}
+              onChange={(event) =>
+                setRelationshipForm((prev) => ({ ...prev, kingdomAId: event.target.value }))
+              }
+              disabled={!canCreateRelationship}
+            >
+              <option value="">Select kingdom</option>
+              {state.kingdoms.map((kingdom) => (
+                <option key={`relationship-a-${kingdom.id}`} value={kingdom.id}>
+                  {kingdom.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Kingdom B" error={relationshipErrors.kingdomBId}>
+            <select
+              value={relationshipForm.kingdomBId}
+              onChange={(event) =>
+                setRelationshipForm((prev) => ({ ...prev, kingdomBId: event.target.value }))
+              }
+              disabled={!canCreateRelationship}
+            >
+              <option value="">Select kingdom</option>
+              {state.kingdoms.map((kingdom) => (
+                <option key={`relationship-b-${kingdom.id}`} value={kingdom.id}>
+                  {kingdom.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Relationship Type" error={relationshipErrors.type}>
+            <select
+              value={relationshipForm.type}
+              onChange={(event) =>
+                setRelationshipForm((prev) => ({
+                  ...prev,
+                  type: event.target.value as KingdomRelationshipType,
+                }))
+              }
+              disabled={!canCreateRelationship}
+            >
+              {RELATIONSHIP_TYPES.map((type) => (
+                <option key={`relationship-type-${type}`} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <div className="md:col-span-2">
+            <Field label="Description (optional)">
+              <textarea
+                className="align-top"
+                value={relationshipForm.description}
+                onChange={(event) =>
+                  setRelationshipForm((prev) => ({ ...prev, description: event.target.value }))
+                }
+                disabled={!canCreateRelationship}
+              />
+            </Field>
+          </div>
+
+          <div className="md:col-span-2 space-y-2">
+            {!canCreateRelationship ? (
+              <p className="empty-state">
+                Create at least two kingdoms before adding a relationship.
+              </p>
+            ) : null}
+            <button type="submit" className="btn w-full sm:w-auto" disabled={!canCreateRelationship}>
+              Create Relationship
+            </button>
+          </div>
+        </form>
+
+        <div className="space-y-2">
+          <p className="muted text-sm">Total relationships: {state.relationships.length}</p>
+          {state.relationships.length === 0 ? (
+            <p className="empty-state">
+              No relationships yet. Create your first relationship using the form above.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {state.relationships.map((relationship) => {
+                const isEditingRelationship = editingRelationshipId === relationship.id;
+                const kingdomAName =
+                  kingdomNameById.get(relationship.kingdomAId) ??
+                  `Unknown Kingdom (${relationship.kingdomAId})`;
+                const kingdomBName =
+                  kingdomNameById.get(relationship.kingdomBId) ??
+                  `Unknown Kingdom (${relationship.kingdomBId})`;
+
+                return (
+                  <li key={relationship.id} className="panel space-y-3">
+                    {isEditingRelationship ? (
+                      <div className="space-y-3">
+                        <h4 className="text-lg font-semibold">Editing Relationship</h4>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <Field label="Kingdom A" error={editRelationshipErrors.kingdomAId}>
+                            <select
+                              value={editRelationshipForm.kingdomAId}
+                              onChange={(event) =>
+                                setEditRelationshipForm((prev) => ({
+                                  ...prev,
+                                  kingdomAId: event.target.value,
+                                }))
+                              }
+                            >
+                              <option value="">Select kingdom</option>
+                              {state.kingdoms.map((kingdom) => (
+                                <option key={`edit-relationship-a-${kingdom.id}`} value={kingdom.id}>
+                                  {kingdom.name}
+                                </option>
+                              ))}
+                            </select>
+                          </Field>
+
+                          <Field label="Kingdom B" error={editRelationshipErrors.kingdomBId}>
+                            <select
+                              value={editRelationshipForm.kingdomBId}
+                              onChange={(event) =>
+                                setEditRelationshipForm((prev) => ({
+                                  ...prev,
+                                  kingdomBId: event.target.value,
+                                }))
+                              }
+                            >
+                              <option value="">Select kingdom</option>
+                              {state.kingdoms.map((kingdom) => (
+                                <option key={`edit-relationship-b-${kingdom.id}`} value={kingdom.id}>
+                                  {kingdom.name}
+                                </option>
+                              ))}
+                            </select>
+                          </Field>
+
+                          <Field label="Relationship Type" error={editRelationshipErrors.type}>
+                            <select
+                              value={editRelationshipForm.type}
+                              onChange={(event) =>
+                                setEditRelationshipForm((prev) => ({
+                                  ...prev,
+                                  type: event.target.value as KingdomRelationshipType,
+                                }))
+                              }
+                            >
+                              {RELATIONSHIP_TYPES.map((type) => (
+                                <option key={`edit-relationship-type-${type}`} value={type}>
+                                  {type}
+                                </option>
+                              ))}
+                            </select>
+                          </Field>
+                        </div>
+
+                        <Field label="Description (optional)">
+                          <textarea
+                            className="align-top"
+                            value={editRelationshipForm.description}
+                            onChange={(event) =>
+                              setEditRelationshipForm((prev) => ({
+                                ...prev,
+                                description: event.target.value,
+                              }))
+                            }
+                          />
+                        </Field>
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            className="btn w-full sm:w-auto"
+                            onClick={() => saveRelationshipEdit(relationship.id)}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary w-full sm:w-auto"
+                            onClick={cancelRelationshipEdit}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-lg font-semibold">
+                          {kingdomAName} <span className="muted">({relationship.type})</span> {kingdomBName}
+                        </p>
+                        {relationship.description ? <p>{relationship.description}</p> : null}
+                        <p className="muted text-sm">
+                          <strong>ID:</strong> {relationship.id}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-secondary w-full sm:w-auto"
+                            onClick={() => beginRelationshipEdit(relationship)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger w-full sm:w-auto"
+                            onClick={() => handleRelationshipDelete(relationship.id)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </SectionCard>
     </PageShell>
   );

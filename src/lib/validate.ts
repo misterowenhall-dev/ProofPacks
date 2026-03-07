@@ -1,16 +1,189 @@
 import { DEFAULT_STATE } from "@/lib/defaults";
 import type {
   AppState,
-  CalendarMonth,
-  CalendarWeekday,
   Era,
   Kingdom,
+  KingdomRelationship,
+  KingdomRelationshipType,
   TimelineEvent,
   WorldSettings,
 } from "@/lib/types";
 
+const RELATIONSHIP_TYPES: KingdomRelationshipType[] = [
+  "ally",
+  "enemy",
+  "neutral",
+  "trade",
+  "vassal",
+];
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function sanitizeString(value: unknown, fallback = ""): string {
+  return isString(value) ? value : fallback;
+}
+
+function sanitizeNumber(value: unknown, fallback = 0): number {
+  return isNumber(value) ? value : fallback;
+}
+
+function sanitizeStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.filter(isString).map((item) => item.trim()).filter((item) => item.length > 0);
+}
+
+function sanitizeEra(value: unknown, fallback: Era): Era {
+  if (!isRecord(value)) {
+    return fallback;
+  }
+
+  const startYear = sanitizeNumber(value.startYear, fallback.startYear);
+  const endYear = sanitizeNumber(value.endYear, fallback.endYear);
+
+  return {
+    id: sanitizeString(value.id, fallback.id),
+    name: sanitizeString(value.name, fallback.name),
+    startYear: Math.min(startYear, endYear),
+    endYear: Math.max(startYear, endYear),
+    resetYearToZero:
+      typeof value.resetYearToZero === "boolean" ? value.resetYearToZero : fallback.resetYearToZero,
+  };
+}
+
+function sanitizeWorldSettings(value: unknown): WorldSettings {
+  const fallback = DEFAULT_STATE.worldSettings;
+  if (!isRecord(value)) {
+    return fallback;
+  }
+
+  const calendar = isRecord(value.calendar) ? value.calendar : {};
+
+  const months = Array.isArray(calendar.months)
+    ? calendar.months
+        .filter(isRecord)
+        .map((month) => ({
+          name: sanitizeString(month.name, "Month"),
+          days: Math.max(1, sanitizeNumber(month.days, 30)),
+        }))
+    : fallback.calendar.months;
+
+  const weekdays = Array.isArray(calendar.weekdays)
+    ? calendar.weekdays
+        .filter(isRecord)
+        .map((weekday) => ({
+          name: sanitizeString(weekday.name, "Day"),
+        }))
+    : fallback.calendar.weekdays;
+
+  const eras = Array.isArray(value.eras)
+    ? value.eras
+        .filter(isRecord)
+        .map((era, index) => sanitizeEra(era, fallback.eras[index] ?? fallback.eras[0]))
+        .filter((era) => era.id.length > 0)
+    : fallback.eras;
+
+  return {
+    worldName: sanitizeString(value.worldName, fallback.worldName),
+    calendar: {
+      months: months.length > 0 ? months : fallback.calendar.months,
+      weekdays: weekdays.length > 0 ? weekdays : fallback.calendar.weekdays,
+    },
+    eras,
+  };
+}
+
+function sanitizeKingdom(value: unknown): Kingdom | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const id = sanitizeString(value.id);
+  if (id.length === 0) {
+    return null;
+  }
+
+  return {
+    id,
+    name: sanitizeString(value.name, "Unnamed Kingdom"),
+    capital: sanitizeString(value.capital, ""),
+    governmentType: sanitizeString(value.governmentType, ""),
+    population: Math.max(0, sanitizeNumber(value.population, 0)),
+    traits: sanitizeStringArray(value.traits),
+    description: sanitizeString(value.description, ""),
+    createdAt: sanitizeNumber(value.createdAt, Date.now()),
+  };
+}
+
+function sanitizeTimelineEvent(value: unknown): TimelineEvent | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const id = sanitizeString(value.id);
+  const eraId = sanitizeString(value.eraId);
+  if (id.length === 0 || eraId.length === 0) {
+    return null;
+  }
+
+  return {
+    id,
+    title: sanitizeString(value.title, "Untitled Event"),
+    description: sanitizeString(value.description, ""),
+    eraId,
+    year: sanitizeNumber(value.year, 0),
+    month: sanitizeNumber(value.month, 0),
+    day: Math.max(1, sanitizeNumber(value.day, 1)),
+    kingdomsInvolved: sanitizeStringArray(value.kingdomsInvolved),
+    createdAt: sanitizeNumber(value.createdAt, Date.now()),
+  };
+}
+
+function sanitizeRelationship(value: unknown, kingdomIds: Set<string>): KingdomRelationship | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const id = sanitizeString(value.id);
+  const kingdomAId = sanitizeString(value.kingdomAId);
+  const kingdomBId = sanitizeString(value.kingdomBId);
+  const type = sanitizeString(value.type) as KingdomRelationshipType;
+
+  if (id.length === 0 || kingdomAId.length === 0 || kingdomBId.length === 0) {
+    return null;
+  }
+  if (kingdomAId === kingdomBId) {
+    return null;
+  }
+  if (!kingdomIds.has(kingdomAId) || !kingdomIds.has(kingdomBId)) {
+    return null;
+  }
+  if (!RELATIONSHIP_TYPES.includes(type)) {
+    return null;
+  }
+
+  const description = sanitizeString(value.description);
+
+  return {
+    id,
+    kingdomAId,
+    kingdomBId,
+    type,
+    description: description.length > 0 ? description : undefined,
+    createdAt: sanitizeNumber(value.createdAt, Date.now()),
+  };
 }
 
 export function isAppState(value: unknown): value is AppState {
@@ -19,233 +192,46 @@ export function isAppState(value: unknown): value is AppState {
   }
 
   return (
-    typeof value.version === "number" &&
+    isNumber(value.version) &&
     isRecord(value.worldSettings) &&
     Array.isArray(value.kingdoms) &&
-    Array.isArray(value.events)
+    Array.isArray(value.events) &&
+    Array.isArray(value.relationships)
   );
 }
 
-function toStringOrFallback(value: unknown, fallback: string): string {
-  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
-}
-
-function toIntegerOrFallback(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isInteger(value) ? value : fallback;
-}
-
-function toNumberOrFallback(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
-function toBooleanOrFallback(value: unknown, fallback: boolean): boolean {
-  return typeof value === "boolean" ? value : fallback;
-}
-
-function cloneDefaultWorldSettings(): WorldSettings {
-  return {
-    worldName: DEFAULT_STATE.worldSettings.worldName,
-    calendar: {
-      months: DEFAULT_STATE.worldSettings.calendar.months.map((month) => ({ ...month })),
-      weekdays: DEFAULT_STATE.worldSettings.calendar.weekdays.map((weekday) => ({ ...weekday })),
-    },
-    eras: DEFAULT_STATE.worldSettings.eras.map((era) => ({ ...era })),
-  };
-}
-
-function cloneDefaultState(): AppState {
-  return {
-    version: DEFAULT_STATE.version,
-    worldSettings: cloneDefaultWorldSettings(),
-    kingdoms: [],
-    events: [],
-  };
-}
-
-function sanitizeMonths(raw: unknown): CalendarMonth[] {
-  if (!Array.isArray(raw)) {
-    return cloneDefaultWorldSettings().calendar.months;
-  }
-
-  const months = raw
-    .map((item): CalendarMonth | null => {
-      if (!isRecord(item)) {
-        return null;
-      }
-
-      const name = toStringOrFallback(item.name, "");
-      const days = toIntegerOrFallback(item.days, -1);
-      if (name.length === 0 || days < 1) {
-        return null;
-      }
-
-      return { name, days };
-    })
-    .filter((item): item is CalendarMonth => item !== null);
-
-  return months.length > 0 ? months : cloneDefaultWorldSettings().calendar.months;
-}
-
-function sanitizeWeekdays(raw: unknown): CalendarWeekday[] {
-  if (!Array.isArray(raw)) {
-    return cloneDefaultWorldSettings().calendar.weekdays;
-  }
-
-  const weekdays = raw
-    .map((item): CalendarWeekday | null => {
-      if (!isRecord(item)) {
-        return null;
-      }
-
-      const name = toStringOrFallback(item.name, "");
-      if (name.length === 0) {
-        return null;
-      }
-
-      return { name };
-    })
-    .filter((item): item is CalendarWeekday => item !== null);
-
-  return weekdays.length > 0 ? weekdays : cloneDefaultWorldSettings().calendar.weekdays;
-}
-
-function sanitizeEras(raw: unknown): Era[] {
-  if (!Array.isArray(raw)) {
-    return cloneDefaultWorldSettings().eras;
-  }
-
-  const eras = raw
-    .map((item): Era | null => {
-      if (!isRecord(item)) {
-        return null;
-      }
-
-      const id = toStringOrFallback(item.id, "");
-      const name = toStringOrFallback(item.name, "");
-      const startYear = toIntegerOrFallback(item.startYear, Number.NaN);
-      const endYear = toIntegerOrFallback(item.endYear, Number.NaN);
-      const resetYearToZero = toBooleanOrFallback(item.resetYearToZero, false);
-
-      if (
-        id.length === 0 ||
-        name.length === 0 ||
-        !Number.isInteger(startYear) ||
-        !Number.isInteger(endYear)
-      ) {
-        return null;
-      }
-
-      return {
-        id,
-        name,
-        startYear,
-        endYear,
-        resetYearToZero,
-      };
-    })
-    .filter((item): item is Era => item !== null);
-
-  return eras.length > 0 ? eras : cloneDefaultWorldSettings().eras;
-}
-
-export function sanitizeWorldSettings(raw: unknown): WorldSettings {
-  if (!isRecord(raw)) {
-    return cloneDefaultWorldSettings();
-  }
-
-  const worldName = toStringOrFallback(raw.worldName, DEFAULT_STATE.worldSettings.worldName);
-  const calendarRaw = isRecord(raw.calendar) ? raw.calendar : {};
-
-  return {
-    worldName,
-    calendar: {
-      months: sanitizeMonths(calendarRaw.months),
-      weekdays: sanitizeWeekdays(calendarRaw.weekdays),
-    },
-    eras: sanitizeEras(raw.eras),
-  };
-}
-
-export function sanitizeKingdom(raw: unknown): Kingdom | null {
-  if (!isRecord(raw)) {
-    return null;
-  }
-
-  const id = toStringOrFallback(raw.id, "");
-  const name = toStringOrFallback(raw.name, "");
-  if (id.length === 0 || name.length === 0) {
-    return null;
-  }
-
-  return {
-    id,
-    name,
-    capital: toStringOrFallback(raw.capital, ""),
-    governmentType: toStringOrFallback(raw.governmentType, ""),
-    population: Math.max(0, toNumberOrFallback(raw.population, 0)),
-    traits: Array.isArray(raw.traits)
-      ? raw.traits.filter((trait): trait is string => typeof trait === "string" && trait.length > 0)
-      : [],
-    description: typeof raw.description === "string" ? raw.description : "",
-    createdAt: toNumberOrFallback(raw.createdAt, 0),
-  };
-}
-
-export function sanitizeTimelineEvent(raw: unknown, fallbackEraId: string): TimelineEvent | null {
-  if (!isRecord(raw)) {
-    return null;
-  }
-
-  const id = toStringOrFallback(raw.id, "");
-  const title = toStringOrFallback(raw.title, "");
-  if (id.length === 0 || title.length === 0) {
-    return null;
-  }
-
-  return {
-    id,
-    title,
-    description: typeof raw.description === "string" ? raw.description : "",
-    eraId: toStringOrFallback(raw.eraId, fallbackEraId),
-    year: toIntegerOrFallback(raw.year, 0),
-    month: toIntegerOrFallback(raw.month, 0),
-    day: toIntegerOrFallback(raw.day, 1),
-    kingdomsInvolved: Array.isArray(raw.kingdomsInvolved)
-      ? raw.kingdomsInvolved.filter(
-          (kingdomId): kingdomId is string => typeof kingdomId === "string" && kingdomId.length > 0,
-        )
-      : [],
-    createdAt: toNumberOrFallback(raw.createdAt, 0),
-  };
-}
-
 export function sanitizeAppState(value: unknown): AppState {
-  if (!isRecord(value)) {
-    return cloneDefaultState();
-  }
+  const state = isRecord(value) ? value : {};
 
-  const worldSettings = sanitizeWorldSettings(value.worldSettings);
+  const worldSettings = sanitizeWorldSettings(state.worldSettings);
+  const kingdoms = Array.isArray(state.kingdoms)
+    ? state.kingdoms.map(sanitizeKingdom).filter((kingdom): kingdom is Kingdom => kingdom !== null)
+    : [];
+  const kingdomIdSet = new Set(kingdoms.map((kingdom) => kingdom.id));
 
-  const kingdoms = Array.isArray(value.kingdoms)
-    ? value.kingdoms
-        .map((kingdom) => sanitizeKingdom(kingdom))
-        .filter((kingdom): kingdom is Kingdom => kingdom !== null)
+  const events = Array.isArray(state.events)
+    ? state.events
+        .map(sanitizeTimelineEvent)
+        .filter((eventItem): eventItem is TimelineEvent => eventItem !== null)
+        .map((eventItem) => ({
+          ...eventItem,
+          kingdomsInvolved: eventItem.kingdomsInvolved.filter((kingdomId) =>
+            kingdomIdSet.has(kingdomId),
+          ),
+        }))
     : [];
 
-  const fallbackEraId = worldSettings.eras[0]?.id ?? DEFAULT_STATE.worldSettings.eras[0]?.id ?? "era-1";
-  const events = Array.isArray(value.events)
-    ? value.events
-        .map((event) => sanitizeTimelineEvent(event, fallbackEraId))
-        .filter((event): event is TimelineEvent => event !== null)
+  const relationships = Array.isArray(state.relationships)
+    ? state.relationships
+        .map((relationship) => sanitizeRelationship(relationship, kingdomIdSet))
+        .filter((relationship): relationship is KingdomRelationship => relationship !== null)
     : [];
 
   return {
-    version:
-      typeof value.version === "number" && Number.isFinite(value.version)
-        ? value.version
-        : DEFAULT_STATE.version,
+    version: sanitizeNumber(state.version, DEFAULT_STATE.version),
     worldSettings,
     kingdoms,
     events,
+    relationships,
   };
 }

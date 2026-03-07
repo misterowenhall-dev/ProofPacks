@@ -2,163 +2,173 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
+  type PropsWithChildren,
 } from "react";
 import { DEFAULT_STATE } from "@/lib/defaults";
-import { loadState, migrateState, saveState } from "@/lib/storage";
-import type { AppState, Kingdom, TimelineEvent, WorldSettings } from "@/lib/types";
+import { loadState, migrateState, saveState, STATE_VERSION } from "@/lib/storage";
+import type {
+  AppState,
+  Kingdom,
+  KingdomRelationship,
+  TimelineEvent,
+  WorldSettings,
+} from "@/lib/types";
 
 type AppStateActions = {
-  setWorldSettings: (worldSettings: WorldSettings) => void;
-  addKingdom: (kingdom: Kingdom) => void;
-  updateKingdom: (id: string, updates: Partial<Kingdom>) => void;
-  deleteKingdom: (id: string) => void;
-  addEvent: (event: TimelineEvent) => void;
-  updateEvent: (id: string, updates: Partial<TimelineEvent>) => void;
-  deleteEvent: (id: string) => void;
-  resetState: () => void;
-  importState: (nextState: AppState) => void;
+  setWorldSettings(worldSettings: WorldSettings): void;
+  addKingdom(kingdom: Kingdom): void;
+  updateKingdom(id: string, updates: Partial<Kingdom>): void;
+  deleteKingdom(id: string): void;
+  addEvent(eventItem: TimelineEvent): void;
+  updateEvent(id: string, updates: Partial<TimelineEvent>): void;
+  deleteEvent(id: string): void;
+  addRelationship(relationship: KingdomRelationship): void;
+  updateRelationship(id: string, updates: Partial<KingdomRelationship>): void;
+  deleteRelationship(id: string): void;
+  resetState(): void;
+  importState(nextState: AppState): void;
 };
 
-export type AppStateContextValue = {
+type AppStateContextValue = {
   state: AppState;
   actions: AppStateActions;
 };
 
-const AppStateContext = createContext<AppStateContextValue | undefined>(undefined);
+const AppStateContext = createContext<AppStateContextValue | null>(null);
 
-function getFreshDefaultState(): AppState {
-  return migrateState(DEFAULT_STATE);
-}
-
-export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(getFreshDefaultState);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setState(loadState());
-    setIsHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    // Save only after client hydration/load to avoid writing a transient initial fallback.
-    if (!isHydrated) {
-      return;
+export function AppStateProvider({ children }: PropsWithChildren) {
+  const [state, setState] = useState<AppState>(() => {
+    try {
+      return migrateState(loadState());
+    } catch {
+      return { ...DEFAULT_STATE, version: STATE_VERSION };
     }
+  });
 
+  useEffect(() => {
     saveState(state);
-  }, [isHydrated, state]);
-
-  const setWorldSettings = useCallback((worldSettings: WorldSettings) => {
-    setState((prev) => ({
-      ...prev,
-      worldSettings,
-    }));
-  }, []);
-
-  const addKingdom = useCallback((kingdom: Kingdom) => {
-    setState((prev) => ({
-      ...prev,
-      kingdoms: [...prev.kingdoms, kingdom],
-    }));
-  }, []);
-
-  const updateKingdom = useCallback((id: string, updates: Partial<Kingdom>) => {
-    setState((prev) => ({
-      ...prev,
-      kingdoms: prev.kingdoms.map((kingdom) =>
-        kingdom.id === id ? { ...kingdom, ...updates, id: kingdom.id } : kingdom,
-      ),
-    }));
-  }, []);
-
-  const deleteKingdom = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      kingdoms: prev.kingdoms.filter((kingdom) => kingdom.id !== id),
-      events: prev.events.map((event) => ({
-        ...event,
-        kingdomsInvolved: event.kingdomsInvolved.filter((kingdomId) => kingdomId !== id),
-      })),
-    }));
-  }, []);
-
-  const addEvent = useCallback((event: TimelineEvent) => {
-    setState((prev) => ({
-      ...prev,
-      events: [...prev.events, event],
-    }));
-  }, []);
-
-  const updateEvent = useCallback((id: string, updates: Partial<TimelineEvent>) => {
-    setState((prev) => ({
-      ...prev,
-      events: prev.events.map((event) => (event.id === id ? { ...event, ...updates, id: event.id } : event)),
-    }));
-  }, []);
-
-  const deleteEvent = useCallback((id: string) => {
-    setState((prev) => ({
-      ...prev,
-      events: prev.events.filter((event) => event.id !== id),
-    }));
-  }, []);
-
-  const resetState = useCallback(() => {
-    setState(getFreshDefaultState());
-  }, []);
-
-  const importState = useCallback((nextState: AppState) => {
-    setState(migrateState(nextState));
-  }, []);
+  }, [state]);
 
   const actions = useMemo<AppStateActions>(
     () => ({
-      setWorldSettings,
-      addKingdom,
-      updateKingdom,
-      deleteKingdom,
-      addEvent,
-      updateEvent,
-      deleteEvent,
-      resetState,
-      importState,
+      setWorldSettings(worldSettings) {
+        setState((prev) => ({
+          ...prev,
+          worldSettings,
+        }));
+      },
+      addKingdom(kingdom) {
+        setState((prev) => ({
+          ...prev,
+          kingdoms: [...prev.kingdoms, kingdom],
+        }));
+      },
+      updateKingdom(id, updates) {
+        setState((prev) => ({
+          ...prev,
+          kingdoms: prev.kingdoms.map((kingdom) =>
+            kingdom.id === id ? { ...kingdom, ...updates, id: kingdom.id } : kingdom,
+          ),
+        }));
+      },
+      deleteKingdom(id) {
+        setState((prev) => ({
+          ...prev,
+          kingdoms: prev.kingdoms.filter((kingdom) => kingdom.id !== id),
+          events: prev.events.map((eventItem) => ({
+            ...eventItem,
+            kingdomsInvolved: eventItem.kingdomsInvolved.filter((kingdomId) => kingdomId !== id),
+          })),
+          relationships: prev.relationships.filter(
+            (relationship) => relationship.kingdomAId !== id && relationship.kingdomBId !== id,
+          ),
+        }));
+      },
+      addEvent(eventItem) {
+        setState((prev) => ({
+          ...prev,
+          events: [...prev.events, eventItem],
+        }));
+      },
+      updateEvent(id, updates) {
+        setState((prev) => ({
+          ...prev,
+          events: prev.events.map((eventItem) =>
+            eventItem.id === id ? { ...eventItem, ...updates, id: eventItem.id } : eventItem,
+          ),
+        }));
+      },
+      deleteEvent(id) {
+        setState((prev) => ({
+          ...prev,
+          events: prev.events.filter((eventItem) => eventItem.id !== id),
+        }));
+      },
+      addRelationship(relationship) {
+        setState((prev) => {
+          if (
+            relationship.kingdomAId === relationship.kingdomBId ||
+            !prev.kingdoms.some((kingdom) => kingdom.id === relationship.kingdomAId) ||
+            !prev.kingdoms.some((kingdom) => kingdom.id === relationship.kingdomBId)
+          ) {
+            return prev;
+          }
+
+          return {
+            ...prev,
+            relationships: [...prev.relationships, relationship],
+          };
+        });
+      },
+      updateRelationship(id, updates) {
+        setState((prev) => ({
+          ...prev,
+          relationships: prev.relationships.map((relationship) => {
+            if (relationship.id !== id) {
+              return relationship;
+            }
+
+            const next = { ...relationship, ...updates, id: relationship.id };
+            const kingdomExists =
+              prev.kingdoms.some((kingdom) => kingdom.id === next.kingdomAId) &&
+              prev.kingdoms.some((kingdom) => kingdom.id === next.kingdomBId);
+            if (!kingdomExists || next.kingdomAId === next.kingdomBId) {
+              return relationship;
+            }
+            return next;
+          }),
+        }));
+      },
+      deleteRelationship(id) {
+        setState((prev) => ({
+          ...prev,
+          relationships: prev.relationships.filter((relationship) => relationship.id !== id),
+        }));
+      },
+      resetState() {
+        setState({
+          ...DEFAULT_STATE,
+          version: STATE_VERSION,
+        });
+      },
+      importState(nextState) {
+        setState(migrateState(nextState));
+      },
     }),
-    [
-      setWorldSettings,
-      addKingdom,
-      updateKingdom,
-      deleteKingdom,
-      addEvent,
-      updateEvent,
-      deleteEvent,
-      resetState,
-      importState,
-    ],
+    [],
   );
 
-  const value = useMemo<AppStateContextValue>(
-    () => ({
-      state,
-      actions,
-    }),
-    [state, actions],
-  );
-
-  return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
+  return <AppStateContext.Provider value={{ state, actions }}>{children}</AppStateContext.Provider>;
 }
 
 export function useAppState(): AppStateContextValue {
-  const context = useContext(AppStateContext);
-
-  if (!context) {
-    throw new Error("useAppState must be used within an AppStateProvider.");
+  const value = useContext(AppStateContext);
+  if (!value) {
+    throw new Error("useAppState must be used within AppStateProvider");
   }
-
-  return context;
+  return value;
 }

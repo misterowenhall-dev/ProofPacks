@@ -49,9 +49,21 @@ export type TimelineEvent = {
   createdAt: number;
 };
 
+export type KingdomRelationshipType = "ally" | "enemy" | "neutral" | "trade" | "vassal";
+
+export type KingdomRelationship = {
+  id: string;
+  kingdomAId: string;
+  kingdomBId: string;
+  type: KingdomRelationshipType;
+  description?: string;
+  createdAt: number;
+};
+
 export type AppState = {
   version: number;
   worldSettings: WorldSettings;
   kingdoms: Kingdom[];
   events: TimelineEvent[];
+  relationships: KingdomRelationship[];
 };
