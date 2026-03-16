@@ -212,6 +212,10 @@ export default function KingdomsPage() {
   const [editRelationshipErrors, setEditRelationshipErrors] = useState<RelationshipFormErrors>(
     {},
   );
+  const [relationshipKingdomFilter, setRelationshipKingdomFilter] = useState("all");
+  const [relationshipTypeFilter, setRelationshipTypeFilter] = useState<"all" | KingdomRelationshipType>(
+    "all",
+  );
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -369,6 +373,20 @@ export default function KingdomsPage() {
       cancelRelationshipEdit();
     }
   };
+
+  const filteredRelationships = state.relationships.filter((relationship) => {
+    if (
+      relationshipKingdomFilter !== "all" &&
+      relationship.kingdomAId !== relationshipKingdomFilter &&
+      relationship.kingdomBId !== relationshipKingdomFilter
+    ) {
+      return false;
+    }
+    if (relationshipTypeFilter !== "all" && relationship.type !== relationshipTypeFilter) {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <PageShell
@@ -601,97 +619,144 @@ export default function KingdomsPage() {
       </SectionCard>
 
       <SectionCard
-        title="Kingdom Relationships"
-        description="Define diplomacy links between kingdoms (alliances, rivalries, trade, and more)."
+        title="Diplomacy"
+        description="Manage kingdom relationships in one place."
       >
-        <form className="grid gap-3 md:grid-cols-2" onSubmit={handleRelationshipCreate}>
-          <Field label="Kingdom A" error={relationshipErrors.kingdomAId}>
-            <select
-              value={relationshipForm.kingdomAId}
-              onChange={(event) =>
-                setRelationshipForm((prev) => ({ ...prev, kingdomAId: event.target.value }))
-              }
-              disabled={!canCreateRelationship}
-            >
-              <option value="">Select kingdom</option>
-              {state.kingdoms.map((kingdom) => (
-                <option key={`relationship-a-${kingdom.id}`} value={kingdom.id}>
-                  {kingdom.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="panel space-y-3">
+            <div className="space-y-1">
+              <h4 className="text-lg font-semibold">Create Relationship</h4>
+              <p className="muted text-sm">Link two kingdoms with a diplomacy type.</p>
+            </div>
+            <form className="grid gap-3 md:grid-cols-2" onSubmit={handleRelationshipCreate}>
+              <Field label="First Kingdom" error={relationshipErrors.kingdomAId}>
+                <select
+                  value={relationshipForm.kingdomAId}
+                  onChange={(event) =>
+                    setRelationshipForm((prev) => ({ ...prev, kingdomAId: event.target.value }))
+                  }
+                  disabled={!canCreateRelationship}
+                >
+                  <option value="">Select kingdom</option>
+                  {state.kingdoms.map((kingdom) => (
+                    <option key={`relationship-a-${kingdom.id}`} value={kingdom.id}>
+                      {kingdom.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-          <Field label="Kingdom B" error={relationshipErrors.kingdomBId}>
-            <select
-              value={relationshipForm.kingdomBId}
-              onChange={(event) =>
-                setRelationshipForm((prev) => ({ ...prev, kingdomBId: event.target.value }))
-              }
-              disabled={!canCreateRelationship}
-            >
-              <option value="">Select kingdom</option>
-              {state.kingdoms.map((kingdom) => (
-                <option key={`relationship-b-${kingdom.id}`} value={kingdom.id}>
-                  {kingdom.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+              <Field label="Relationship Type" error={relationshipErrors.type}>
+                <select
+                  value={relationshipForm.type}
+                  onChange={(event) =>
+                    setRelationshipForm((prev) => ({
+                      ...prev,
+                      type: event.target.value as KingdomRelationshipType,
+                    }))
+                  }
+                  disabled={!canCreateRelationship}
+                >
+                  {RELATIONSHIP_TYPES.map((type) => (
+                    <option key={`relationship-type-${type}`} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-          <Field label="Relationship Type" error={relationshipErrors.type}>
-            <select
-              value={relationshipForm.type}
-              onChange={(event) =>
-                setRelationshipForm((prev) => ({
-                  ...prev,
-                  type: event.target.value as KingdomRelationshipType,
-                }))
-              }
-              disabled={!canCreateRelationship}
-            >
-              {RELATIONSHIP_TYPES.map((type) => (
-                <option key={`relationship-type-${type}`} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </Field>
+              <Field label="Second Kingdom" error={relationshipErrors.kingdomBId}>
+                <select
+                  value={relationshipForm.kingdomBId}
+                  onChange={(event) =>
+                    setRelationshipForm((prev) => ({ ...prev, kingdomBId: event.target.value }))
+                  }
+                  disabled={!canCreateRelationship}
+                >
+                  <option value="">Select kingdom</option>
+                  {state.kingdoms.map((kingdom) => (
+                    <option key={`relationship-b-${kingdom.id}`} value={kingdom.id}>
+                      {kingdom.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
-          <div className="md:col-span-2">
-            <Field label="Description (optional)">
-              <textarea
-                className="align-top"
-                value={relationshipForm.description}
-                onChange={(event) =>
-                  setRelationshipForm((prev) => ({ ...prev, description: event.target.value }))
-                }
-                disabled={!canCreateRelationship}
-              />
-            </Field>
+              <div className="md:col-span-2">
+                <Field label="Description (optional)">
+                  <textarea
+                    className="align-top"
+                    value={relationshipForm.description}
+                    onChange={(event) =>
+                      setRelationshipForm((prev) => ({ ...prev, description: event.target.value }))
+                    }
+                    disabled={!canCreateRelationship}
+                  />
+                </Field>
+              </div>
+
+              <div className="md:col-span-2 space-y-2">
+                {!canCreateRelationship ? (
+                  <p className="empty-state">
+                    Create at least two kingdoms before adding a relationship.
+                  </p>
+                ) : null}
+                <button type="submit" className="btn w-full sm:w-auto" disabled={!canCreateRelationship}>
+                  Create Relationship
+                </button>
+              </div>
+            </form>
           </div>
 
-          <div className="md:col-span-2 space-y-2">
-            {!canCreateRelationship ? (
-              <p className="empty-state">
-                Create at least two kingdoms before adding a relationship.
+          <div className="panel space-y-3">
+            <div className="space-y-1">
+              <h4 className="text-lg font-semibold">Relationship List</h4>
+              <p className="muted text-sm">
+                Showing {filteredRelationships.length} of {state.relationships.length} relationships
               </p>
-            ) : null}
-            <button type="submit" className="btn w-full sm:w-auto" disabled={!canCreateRelationship}>
-              Create Relationship
-            </button>
-          </div>
-        </form>
+            </div>
 
-        <div className="space-y-2">
-          <p className="muted text-sm">Total relationships: {state.relationships.length}</p>
-          {state.relationships.length === 0 ? (
-            <p className="empty-state">
-              No relationships yet. Create your first relationship using the form above.
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {state.relationships.map((relationship) => {
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field label="Filter by Kingdom">
+                <select
+                  value={relationshipKingdomFilter}
+                  onChange={(event) => setRelationshipKingdomFilter(event.target.value)}
+                >
+                  <option value="all">All kingdoms</option>
+                  {state.kingdoms.map((kingdom) => (
+                    <option key={`relationship-filter-kingdom-${kingdom.id}`} value={kingdom.id}>
+                      {kingdom.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Filter by Type">
+                <select
+                  value={relationshipTypeFilter}
+                  onChange={(event) =>
+                    setRelationshipTypeFilter(event.target.value as "all" | KingdomRelationshipType)
+                  }
+                >
+                  <option value="all">All types</option>
+                  {RELATIONSHIP_TYPES.map((type) => (
+                    <option key={`relationship-filter-type-${type}`} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            {state.relationships.length === 0 ? (
+              <p className="empty-state">
+                No relationships yet. Create your first relationship using the form on the left.
+              </p>
+            ) : filteredRelationships.length === 0 ? (
+              <p className="empty-state">No relationships match the current filters.</p>
+            ) : (
+              <ul className="space-y-3">
+                {filteredRelationships.map((relationship) => {
                 const isEditingRelationship = editingRelationshipId === relationship.id;
                 const kingdomAName =
                   kingdomNameById.get(relationship.kingdomAId) ??
@@ -703,10 +768,10 @@ export default function KingdomsPage() {
                 return (
                   <li key={relationship.id} className="panel space-y-3">
                     {isEditingRelationship ? (
-                      <div className="space-y-3">
+                      <div className="panel-strong space-y-3 p-3">
                         <h4 className="text-lg font-semibold">Editing Relationship</h4>
                         <div className="grid gap-3 md:grid-cols-2">
-                          <Field label="Kingdom A" error={editRelationshipErrors.kingdomAId}>
+                          <Field label="First Kingdom" error={editRelationshipErrors.kingdomAId}>
                             <select
                               value={editRelationshipForm.kingdomAId}
                               onChange={(event) =>
@@ -725,7 +790,7 @@ export default function KingdomsPage() {
                             </select>
                           </Field>
 
-                          <Field label="Kingdom B" error={editRelationshipErrors.kingdomBId}>
+                          <Field label="Second Kingdom" error={editRelationshipErrors.kingdomBId}>
                             <select
                               value={editRelationshipForm.kingdomBId}
                               onChange={(event) =>
@@ -796,7 +861,11 @@ export default function KingdomsPage() {
                     ) : (
                       <>
                         <p className="text-lg font-semibold">
-                          {kingdomAName} <span className="muted">({relationship.type})</span> {kingdomBName}
+                          {kingdomAName}{" "}
+                          <span className="muted rounded-full border px-2 py-0.5 text-sm">
+                            {relationship.type}
+                          </span>{" "}
+                          {kingdomBName}
                         </p>
                         {relationship.description ? <p>{relationship.description}</p> : null}
                         <p className="muted text-sm">
@@ -823,8 +892,9 @@ export default function KingdomsPage() {
                   </li>
                 );
               })}
-            </ul>
-          )}
+              </ul>
+            )}
+          </div>
         </div>
       </SectionCard>
     </PageShell>
